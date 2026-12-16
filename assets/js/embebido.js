@@ -15,7 +15,15 @@
 	'use strict';
 
 	var cfg = window.rokiEmbebido || {};
-	if (!cfg.publishableKey || typeof window.RokiConnect !== 'function') {
+	if (!cfg.publishableKey) {
+		return;
+	}
+	/* Si el script de ROKI no cargo (bloqueador, red del celular), antes no pasaba nada: el
+	   comprador veia un recuadro vacio y un boton que no respondia. Ahora se le dice. */
+	if (typeof window.RokiConnect !== 'function') {
+		$(function () {
+			$('#roki-campos-tarjeta').text((cfg.textos && cfg.textos.sinCargar) || 'No se pudo cargar el formulario de tarjeta.');
+		});
 		return;
 	}
 
@@ -33,13 +41,20 @@
 		return sel === (cfg.gateway || 'roki_connect');
 	}
 
+	/* El texto entra como TEXTO, no como HTML: parte viene del evento del iframe (el codigo de
+	   rechazo del procesador), que no controlamos. Concatenado en el HTML, era una puerta abierta. */
 	function aviso(texto) {
 		$('.woocommerce-NoticeGroup-checkout, .woocommerce-error, .woocommerce-message').remove();
-		$('form.checkout').prepend(
-			'<div class="woocommerce-NoticeGroup woocommerce-NoticeGroup-checkout">' +
-			'<ul class="woocommerce-error" role="alert"><li>' + texto + '</li></ul></div>'
-		);
+		var item = $('<li></li>').text(String(texto || ''));
+		var lista = $('<ul class="woocommerce-error" role="alert"></ul>').append(item);
+		$('form.checkout').prepend($('<div class="woocommerce-NoticeGroup woocommerce-NoticeGroup-checkout"></div>').append(lista));
 		$('html, body').animate({ scrollTop: $('form.checkout').offset().top - 100 }, 300);
+	}
+
+	/* El codigo de rechazo solo si es un codigo: letras, numeros y guiones. */
+	function codigoDe(d) {
+		var c = d && d.Errors && d.Errors[0] && d.Errors[0].Code ? String(d.Errors[0].Code) : '';
+		return /^[A-Za-z0-9_-]{1,12}$/.test(c) ? ' (' + c + ')' : '';
 	}
 
 	function desbloquear() {
@@ -95,8 +110,7 @@
 		componente.on('payment_failed', function (d) {
 			desbloquear();
 			listo = false;
-			var codigo = d && d.Errors && d.Errors[0] && d.Errors[0].Code ? ' (' + d.Errors[0].Code + ')' : '';
-			aviso((cfg.textos ? cfg.textos.rechazado : 'La tarjeta fue rechazada.') + codigo);
+			aviso((cfg.textos ? cfg.textos.rechazado : 'La tarjeta fue rechazada.') + codigoDe(d));
 		});
 	}
 

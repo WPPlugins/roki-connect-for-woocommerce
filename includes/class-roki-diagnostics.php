@@ -71,11 +71,11 @@ class Roki_Diagnostics
            WordPress en vez de quedar escritos adentro del JavaScript. */
         wp_localize_script(self::HANDLE, 'rokiConnectDiag', [
             'nonce'   => wp_create_nonce('roki_connect_diagnostico'),
-            'titulo'  => __('Diagnostico', 'roki-connect-for-woocommerce'),
-            'ayuda'   => __('Comprueba la llave, el webhook y el secreto de firma contra ROKI.', 'roki-connect-for-woocommerce'),
+            'titulo'  => __('Paso 4. Comprueba que todo funciona', 'roki-connect-for-woocommerce'),
+            'ayuda'   => __('Guarda los cambios y presiona el botón: comprueba la llave, la moneda, el aviso de pagos y su secreto contra ROKI. Si todo sale en verde, ya puedes cobrar.', 'roki-connect-for-woocommerce'),
             'boton'   => __('Ejecutar diagnostico', 'roki-connect-for-woocommerce'),
             'espera'  => __('Comprobando...', 'roki-connect-for-woocommerce'),
-            'error'   => __('No se pudo ejecutar el diagnostico.', 'roki-connect-for-woocommerce'),
+            'error'   => __('No se pudo ejecutar el diagnóstico. Recarga la página e inténtalo de nuevo.', 'roki-connect-for-woocommerce'),
         ]);
         wp_add_inline_script(self::HANDLE, self::guion());
     }
@@ -93,8 +93,11 @@ class Roki_Diagnostics
          */
         return <<<'JS'
         (function () {
-            var tabla = document.querySelector('.form-table');
-            if (!tabla) { return; }
+            /* La ultima tabla: desde 1.2.0 los ajustes van en pasos, una tabla por paso, y el
+               diagnostico es lo ultimo que se hace. */
+            var tablas = document.querySelectorAll('.form-table');
+            if (!tablas.length) { return; }
+            var tabla = tablas[tablas.length - 1];
             var caja = document.createElement('div');
             /* La clase no es para estilo -el estilo va abajo, en linea-: es un asidero para poder
                apuntarle desde afuera. Sin ella, el recuadro es un div anonimo entre otros, y
@@ -189,7 +192,7 @@ JS;
 
         // 1. Hay llave, y del tipo correcto
         if ($llave === '') {
-            $r[] = ['ok' => false, 'titulo' => 'Falta la llave secreta', 'detalle' => 'Pegala en el campo de arriba y guarda.'];
+            $r[] = ['ok' => false, 'titulo' => 'Falta la llave secreta', 'detalle' => 'Pégala en el Paso 1 y guarda los cambios.'];
             wp_send_json_success($r);
         }
         $esPrueba = str_starts_with($llave, 'sk_test_');
@@ -231,10 +234,10 @@ JS;
 
         // 3. La moneda de la tienda
         $moneda = get_woocommerce_currency();
-        $r[] = $moneda === 'HNL'
-            ? ['ok' => true, 'titulo' => 'La moneda de la tienda es HNL', 'detalle' => '']
-            : ['ok' => null, 'titulo' => 'La tienda cobra en ' . esc_html($moneda),
-               'detalle' => 'ROKI Connect liquida en lempiras. Confirma con ROKI antes de cobrar en otra moneda.'];
+        $r[] = Roki_Gateway::moneda_admitida($moneda)
+            ? ['ok' => true, 'titulo' => 'La moneda de la tienda es ' . $moneda, 'detalle' => '']
+            : ['ok' => false, 'titulo' => 'La tienda cobra en ' . $moneda . ' y ROKI no se ofrece en el checkout',
+               'detalle' => 'ROKI Connect cobra en lempiras (HNL). Cambia la moneda en WooCommerce > Ajustes > General, o pide a ROKI que habilite tu moneda.'];
 
         // 4. El webhook: que este configurado y que el sitio sea alcanzable
         $secreto = (string) $gateway->get_option('webhook_secret');

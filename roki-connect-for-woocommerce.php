@@ -2,9 +2,9 @@
 /**
  * Plugin Name:       ROKI Connect for WooCommerce
  * Plugin URI:        https://connect.roki.la/conectores/woocommerce
- * Description:       Cobra con tarjeta en tu tienda WooCommerce a traves de ROKI Connect. Checkout clasico y por bloques, webhooks verificados, anulaciones y reembolsos desde el panel.
- * Version:           1.1.7
- * Requires at least: 6.2
+ * Description:       Cobra con tarjeta de crédito y débito en tu tienda WooCommerce con ROKI Connect. Checkout clásico y por bloques, avisos de pago verificados, anulaciones y reembolsos desde el panel.
+ * Version:           1.2.0
+ * Requires at least: 6.5
  * Requires PHP:      8.0
  * Author:            ROKI
  * Author URI:        https://roki.la
@@ -12,8 +12,8 @@
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       roki-connect-for-woocommerce
  * Requires Plugins:  woocommerce
- * WC requires at least: 8.0
- * WC tested up to:   11.0
+ * WC requires at least: 8.6
+ * WC tested up to:   11.4
  *
  * El nombre dice "for WooCommerce" y no "para WooCommerce" porque wordpress.org solo tolera una
  * marca ajena dentro del nombre en los patrones "for X", "with X", "using X" o "and X". Con
@@ -34,7 +34,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('ROKI_CONNECT_VERSION', '1.1.7');
+define('ROKI_CONNECT_VERSION', '1.2.0');
 define('ROKI_CONNECT_FILE', __FILE__);
 define('ROKI_CONNECT_PATH', plugin_dir_path(__FILE__));
 define('ROKI_CONNECT_URL', plugin_dir_url(__FILE__));
@@ -103,17 +103,73 @@ add_action('plugins_loaded', static function (): void {
     roki_connect_cargar_cliente();
     require_once ROKI_CONNECT_PATH . 'includes/class-roki-logger.php';
     require_once ROKI_CONNECT_PATH . 'includes/class-roki-gateway.php';
+    require_once ROKI_CONNECT_PATH . 'includes/class-roki-refunds.php';
     require_once ROKI_CONNECT_PATH . 'includes/class-roki-webhook.php';
     require_once ROKI_CONNECT_PATH . 'includes/class-roki-reconciler.php';
     require_once ROKI_CONNECT_PATH . 'includes/class-roki-diagnostics.php';
     require_once ROKI_CONNECT_PATH . 'includes/class-roki-order-panel.php';
 
+    Roki_Refunds::init();
     Roki_Webhook::init();
     Roki_Reconciler::init();
     Roki_Diagnostics::init();
     Roki_Order_Panel::init();
 
+    /*
+     * La conciliacion se programaba SOLO al activar. Una actualizacion no vuelve a activar el
+     * plugin, asi que una tienda que actualizo despues de que algo borrara el evento (un plugin de
+     * limpieza de cron, una migracion) quedaba sin red de seguridad hasta desactivar y reactivar a
+     * mano. Se comprueba en cada carga, que es una lectura de opcion ya cacheada.
+     */
+    add_action('init', 'roki_connect_programar_conciliacion');
+
+    /* Primer paso del comercio: un aviso que lleva directo a conectar la cuenta. */
+    add_action('admin_notices', 'roki_connect_aviso_conexion');
+
 }, 11);
+
+/** Programa la conciliacion si falta. La usan la activacion y cada carga del sitio. */
+function roki_connect_programar_conciliacion(): void
+{
+    if (!wp_next_scheduled('roki_connect_reconcile')) {
+        wp_schedule_event(time() + 300, 'roki_five_minutes', 'roki_connect_reconcile');
+    }
+}
+
+/**
+ * Aviso de "falta conectar" en el panel, hasta que la cuenta este conectada.
+ *
+ * Antes de 1.2.0 el plugin se activaba y no decia nada: el comercio tenia que adivinar que la
+ * configuracion estaba en WooCommerce > Ajustes > Pagos, y la pasarela no aparecia en el checkout
+ * sin que nada explicara por que. Se muestra solo a quien puede configurarla y no en la propia
+ * pantalla de configuracion, donde ya esta la guia de pasos.
+ */
+function roki_connect_aviso_conexion(): void
+{
+    if (!current_user_can('manage_woocommerce')) {
+        return;
+    }
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo se lee en que pantalla estamos.
+    $seccion = isset($_GET['section']) ? sanitize_key(wp_unslash($_GET['section'])) : '';
+    if ($seccion === 'roki_connect') {
+        return;
+    }
+    $ajustes = get_option('woocommerce_roki_connect_settings', []);
+    $ajustes = is_array($ajustes) ? $ajustes : [];
+    $entorno = ($ajustes['environment'] ?? 'sandbox') === 'production' ? 'live' : 'test';
+    $llave   = trim((string) ($ajustes[$entorno . '_secret_key'] ?? ''));
+    if ($llave !== '' && ($ajustes['enabled'] ?? 'no') === 'yes') {
+        return;
+    }
+    $url = admin_url('admin.php?page=wc-settings&tab=checkout&section=roki_connect');
+    printf(
+        '<div class="notice notice-info"><p><strong>%1$s</strong> %2$s</p><p><a class="button button-primary" href="%3$s">%4$s</a></p></div>',
+        esc_html__('ROKI Connect está instalado.', 'roki-connect-for-woocommerce'),
+        esc_html__('Falta conectarlo con tu cuenta de ROKI para empezar a cobrar con tarjeta. Son tres pasos: pegar la llave, registrar el aviso de pagos y activar.', 'roki-connect-for-woocommerce'),
+        esc_url($url),
+        esc_html__('Conectar con ROKI', 'roki-connect-for-woocommerce')
+    );
+}
 
 /** Registro de la pasarela. */
 add_filter('woocommerce_payment_gateways', static function (array $gateways): array {
@@ -141,9 +197,7 @@ add_filter('plugin_action_links_' . plugin_basename(__FILE__), static function (
 
 /** Al activar: programar la conciliacion y dejar constancia de la version instalada. */
 register_activation_hook(__FILE__, static function (): void {
-    if (!wp_next_scheduled('roki_connect_reconcile')) {
-        wp_schedule_event(time() + 300, 'roki_five_minutes', 'roki_connect_reconcile');
-    }
+    roki_connect_programar_conciliacion();
     update_option('roki_connect_installed_version', ROKI_CONNECT_VERSION);
 });
 

@@ -33,12 +33,20 @@
 	var embebido = !!datos.embebido;
 	var textos = datos.textos || {};
 
+	/* El titulo con el logo de ROKI al lado: el comprador reconoce con quien paga, que es lo que
+	   da confianza en un medio de pago. Antes el logo viajaba en los datos y nunca se dibujaba. */
 	function Etiqueta(props) {
 		var PaymentMethodLabel = props.components && props.components.PaymentMethodLabel;
-		if (PaymentMethodLabel) {
-			return el(PaymentMethodLabel, { text: titulo });
+		var texto = PaymentMethodLabel ? el(PaymentMethodLabel, { text: titulo }) : el('span', null, titulo);
+		if (!datos.icon) {
+			return texto;
 		}
-		return el('span', null, titulo);
+		return el(
+			'span',
+			{ className: 'roki-etiqueta', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '8px' } },
+			texto,
+			el('img', { src: datos.icon, alt: 'ROKI', width: 70, height: 26, style: { height: '22px', width: 'auto', flex: '0 0 auto' } })
+		);
 	}
 
 	/* --- modo redireccion: nada que capturar --- */
@@ -116,7 +124,8 @@
 					componente.current.on('payment_failed', function (d) {
 						if (yaRespondio) { return; }
 						yaRespondio = true;
-						var codigo = d && d.Errors && d.Errors[0] && d.Errors[0].Code ? ' (' + d.Errors[0].Code + ')' : '';
+						var bruto = d && d.Errors && d.Errors[0] && d.Errors[0].Code ? String(d.Errors[0].Code) : '';
+						var codigo = /^[A-Za-z0-9_-]{1,12}$/.test(bruto) ? ' (' + bruto + ')' : '';
 						resolver({
 							type: respuesta.responseTypes ? respuesta.responseTypes.ERROR : 'error',
 							message: (textos.rechazado || 'La tarjeta fue rechazada.') + codigo

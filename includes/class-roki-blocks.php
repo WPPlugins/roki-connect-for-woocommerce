@@ -91,7 +91,9 @@ final class Roki_Blocks_Support extends AbstractPaymentMethodType
         $embebido = $g !== null && $g->es_embebido();
 
         $datos = [
-            'title'       => $g ? $g->get_option('title') : 'ROKI',
+            /* La propiedad y no la opcion cruda, por lo mismo que la descripcion: la pasarela
+               corrige el titulo por defecto viejo (sin tildes) sin tocar uno escrito a mano. */
+            'title'       => $g ? $g->title : 'ROKI',
             /* La propiedad, no la opcion cruda: la pasarela ajusta el texto al modo, y leyendo
                la opcion directamente el checkout por bloques seguia diciendo "vas a completar el
                pago en una pagina segura de ROKI" con los campos ahi mismo, en la pagina. */
@@ -100,7 +102,9 @@ final class Roki_Blocks_Support extends AbstractPaymentMethodType
             /* .png y no .svg: el SVG nunca existio. generar-iconos.ps1 produce roki.png y nada mas,
                asi que esta linea servia un 404 y el metodo de pago salia sin icono en el checkout
                por bloques. No falla nada - un <img> roto no rompe el checkout - y por eso vivio. */
-            'icon'        => ROKI_CONNECT_URL . 'assets/img/roki.png',
+            /* roki-pago.png es el recorte del logo oficial que ya usa PrestaShop: el roki.png
+               cuadrado tiene tanto aire que a 24 px de alto la marca no se leia. */
+            'icon'        => esc_url_raw(ROKI_CONNECT_URL . 'assets/img/roki-pago.png'),
             'embebido'    => $embebido,
         ];
 

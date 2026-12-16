@@ -8,12 +8,9 @@
  * Cuatro cosas que este API obliga a hacer bien:
  *
  *  1. La firma se calcula sobre el CUERPO CRUDO. WordPress no lo consume por su cuenta, pero hay
- *     que pedirlo con file_get_contents('php://input'): el body que arma la REST API ya paso por
- *     json_decode y volver a serializarlo cambia el orden de las claves y el espaciado. La firma
- *     no coincidiria jamas.
+ *     que usar los bytes de WP_REST_Request::get_body() antes de decodificar el JSON.
  *  2. La comparacion es en tiempo constante. hash_equals, nunca ===.
- *  3. Las entregas se repiten. ROKI manda el id del evento tambien en un encabezado, asi que se
- *     puede descartar un duplicado sin siquiera mirar el cuerpo.
+ *  3. Las entregas se repiten. El id del cuerpo firmado identifica cada evento.
  *  4. El orden de llegada no esta garantizado. Un payment.expired atrasado no puede pisar una
  *     orden que ya se pago: por eso cada transicion comprueba el estado actual antes de escribir.
  */
@@ -53,7 +50,7 @@ class Roki_Webhook
 
     public static function recibir(WP_REST_Request $peticion): WP_REST_Response
     {
-        $crudo = file_get_contents('php://input');
+        $crudo = $peticion->get_body();
         if ($crudo === false || $crudo === '') {
             return new WP_REST_Response(['error' => 'cuerpo vacio'], 400);
         }
@@ -71,23 +68,33 @@ class Roki_Webhook
             return new WP_REST_Response(['error' => 'firma invalida'], 400);
         }
 
-        /* Deduplicacion antes de parsear: el id del evento viene en el encabezado. */
-        $evento_id = (string) $peticion->get_header('roki-webhook-event-id');
-        if ($evento_id !== '') {
-            $visto = 'roki_evt_' . md5($evento_id);
-            if (get_transient($visto)) {
-                return new WP_REST_Response(['received' => true, 'duplicate' => true], 200);
-            }
-            set_transient($visto, 1, DAY_IN_SECONDS * 3);
-        }
-
         $evento = json_decode($crudo, true);
         if (!is_array($evento)) {
             return new WP_REST_Response(['error' => 'json invalido'], 400);
         }
 
-        $tipo = (string) ($evento['type'] ?? $peticion->get_header('roki-webhook-event-type') ?? '');
+        // El id y el tipo del cuerpo están cubiertos por la firma.
+        $evento_id = (string) ($evento['id'] ?? '');
+        $tipo = $evento['type'] ?? null;
         $pago = is_array($evento['data'] ?? null) ? $evento['data'] : [];
+        if (($pago['object'] ?? null) === 'payment_authorization') {
+            return new WP_REST_Response(['received' => true, 'ignored' => true], 200);
+        }
+        if (!is_string($tipo) || $tipo === '') {
+            return new WP_REST_Response(['error' => 'falta el tipo firmado del evento'], 400);
+        }
+        if (str_starts_with($tipo, 'recurring.') || str_starts_with($tipo, 'payment_authorization.') || $tipo === 'payment_method.saved') {
+            return new WP_REST_Response(['received' => true, 'ignored' => true], 200);
+        }
+
+        $es_reembolso = in_array($tipo, ['payment.refunded', 'payment.partially_refunded'], true);
+        if (!$es_reembolso && $evento_id === '') {
+            $evento_id = (string) $peticion->get_header('roki-webhook-event-id');
+        }
+        $visto = 'roki_evt_' . md5($evento_id);
+        if (!$es_reembolso && $evento_id !== '' && get_transient($visto)) {
+            return new WP_REST_Response(['received' => true, 'duplicate' => true], 200);
+        }
 
         $orden = self::buscar_orden($pago);
         if (!$orden) {
@@ -99,7 +106,23 @@ class Roki_Webhook
             return new WP_REST_Response(['received' => true, 'matched' => false], 200);
         }
 
-        self::aplicar($orden, $tipo, $pago);
+        if ($es_reembolso) {
+            $uuid = (string) $orden->get_meta('_roki_transaction_id');
+            if ($orden->get_payment_method() !== 'roki_connect' || $uuid === '' || $uuid !== ($pago['transaction_id'] ?? null)) {
+                return new WP_REST_Response(['error' => 'la transacción no coincide'], 409);
+            }
+            try {
+                Roki_Refunds::evento($orden, $pago, $evento_id);
+            } catch (Exception $e) {
+                Roki_Logger::log('reembolso pendiente de conciliación', ['order' => $orden->get_id(), 'error' => $e->getMessage()]);
+                return new WP_REST_Response(['error' => 'reintentar conciliación'], 503);
+            }
+        } else {
+            self::aplicar($orden, $tipo, $pago);
+            if ($evento_id !== '') {
+                set_transient($visto, 1, DAY_IN_SECONDS * 3);
+            }
+        }
 
         return new WP_REST_Response(['received' => true], 200);
     }
@@ -177,14 +200,14 @@ class Roki_Webhook
 
             case 'payment.failed':
                 /* Solo si todavia no se pago: un fallido que llega tarde no puede tumbar un cobro. */
-                if (!$orden->is_paid()) {
+                if (!$orden->is_paid() && !$orden->has_status('refunded')) {
                     $orden->update_status('failed', __('ROKI informo que el pago fallo.', 'roki-connect-for-woocommerce'));
                 }
                 break;
 
             case 'payment.expired':
                 /* Llega con varios minutos de atraso, asi que llegar despues del pago es normal. */
-                if (!$orden->is_paid()) {
+                if (!$orden->is_paid() && !$orden->has_status('refunded')) {
                     $orden->update_status('cancelled', __('El enlace de pago de ROKI vencio.', 'roki-connect-for-woocommerce'));
                 }
                 break;
@@ -193,23 +216,6 @@ class Roki_Webhook
                 $orden->add_order_note(__('La transaccion fue anulada en ROKI.', 'roki-connect-for-woocommerce'));
                 if ($orden->is_paid()) {
                     $orden->update_status('refunded', __('Anulada en ROKI.', 'roki-connect-for-woocommerce'));
-                }
-                break;
-
-            case 'payment.refunded':
-            case 'payment.partially_refunded':
-                /*
-                 * Cuidado: un void tambien deja refund_status en "full". El estado manda, no ese
-                 * campo, o una anulacion se registraria como reembolso.
-                 */
-                $monto = (float) ($pago['refunded_amount'] ?? 0);
-                $orden->add_order_note(sprintf(
-                    /* translators: %s: monto reembolsado */
-                    __('ROKI informo un reembolso de %s.', 'roki-connect-for-woocommerce'),
-                    wc_price($monto)
-                ));
-                if ($tipo === 'payment.refunded' && $orden->is_paid()) {
-                    $orden->update_status('refunded');
                 }
                 break;
 
@@ -231,7 +237,7 @@ class Roki_Webhook
      */
     public static function marcar_pagada(WC_Order $orden, array $pago, string $origen): void
     {
-        if ($orden->is_paid()) {
+        if ($orden->is_paid() || $orden->has_status('refunded')) {
             return;
         }
 
@@ -242,12 +248,30 @@ class Roki_Webhook
             $orden->set_transaction_id($uuid);
         }
 
+        $problema = self::monto_no_cubre($orden, $pago);
+        if ($problema !== '') {
+            /*
+             * El pago es real pero no alcanza para ESTA orden. Pasa cuando el comprador abre un
+             * enlace, vuelve, cambia el carrito (WooCommerce reutiliza la misma orden pendiente) y
+             * despues paga el enlace VIEJO: llega un webhook firmado, de esta tienda y de esta
+             * orden, por el monto anterior. Antes se marcaba pagada igual. Ahora queda en espera
+             * con la explicacion, para que el comercio decida (cobrar la diferencia o reembolsar).
+             */
+            if (!$orden->get_meta('_roki_monto_no_coincide')) {
+                $orden->update_meta_data('_roki_monto_no_coincide', '1');
+                $orden->update_status('on-hold', $problema);
+            }
+            $orden->save();
+            Roki_Logger::log('pago que no cubre la orden', ['order' => $orden->get_id(), 'origen' => $origen]);
+            return;
+        }
+
         $cobrado = (float) ($pago['total'] ?? 0);
         if ($cobrado > 0 && abs($cobrado - (float) $orden->get_total()) > 0.01) {
             /* Pasa cuando la comision la paga el cliente: el total cobrado supera al de la orden. */
             $orden->add_order_note(sprintf(
                 /* translators: 1: total cobrado por ROKI, 2: total de la orden */
-                __('ROKI cobro %1$s por una orden de %2$s. La diferencia es la comision trasladada al cliente.', 'roki-connect-for-woocommerce'),
+                __('ROKI cobró %1$s por una orden de %2$s. La diferencia es la comisión trasladada al cliente.', 'roki-connect-for-woocommerce'),
                 wc_price($cobrado),
                 wc_price((float) $orden->get_total())
             ));
@@ -262,5 +286,53 @@ class Roki_Webhook
         $orden->save();
 
         Roki_Logger::log('orden pagada', ['order' => $orden->get_id(), 'origen' => $origen]);
+    }
+
+    /**
+     * Si lo que ROKI cobro no cubre la orden, el motivo (para la nota). Vacio si esta bien.
+     *
+     * Se compara `amount` -el monto pedido, sin la comision trasladada ni la propina- contra el
+     * total de la orden; si no viene, `total`, que nunca es menor que `amount`. Una respuesta sin
+     * ninguno de los dos (la confirmacion del modo embebido no siempre los trae) no se puede
+     * comprobar y se deja pasar: ese cobro lo pidio este mismo servidor con el total de la orden.
+     *
+     * @param array<string,mixed> $pago
+     */
+    public static function monto_no_cubre(WC_Order $orden, array $pago): string
+    {
+        $moneda = strtoupper((string) $orden->get_currency());
+        $codigo = strtoupper(trim((string) ($pago['currency_code'] ?? $pago['currency'] ?? '')));
+        if ($codigo !== '') {
+            $numerico = Roki_Gateway::monedas()[$moneda] ?? '';
+            if ($codigo !== $moneda && $codigo !== $numerico) {
+                return sprintf(
+                    /* translators: 1: moneda del pago en ROKI, 2: moneda de la orden */
+                    __('ROKI confirmó un pago en %1$s, pero la orden está en %2$s. No se marcó pagada: revisa el cobro en el portal de ROKI.', 'roki-connect-for-woocommerce'),
+                    $codigo,
+                    $moneda
+                );
+            }
+        }
+
+        $base = null;
+        foreach (['amount', 'total'] as $campo) {
+            if (isset($pago[$campo]) && is_numeric($pago[$campo])) {
+                $base = (float) $pago[$campo];
+                break;
+            }
+        }
+        if ($base === null || $base <= 0) {
+            return '';
+        }
+        $total = (float) $orden->get_total();
+        if ((int) round($base * 100) >= (int) round($total * 100)) {
+            return '';
+        }
+        return sprintf(
+            /* translators: 1: monto pagado en ROKI, 2: total de la orden */
+            __('ROKI confirmó un pago de %1$s, pero la orden suma %2$s (probablemente el carrito cambió después de crear el enlace de pago). No se marcó pagada: cobra la diferencia o reembolsa el pago desde el portal de ROKI.', 'roki-connect-for-woocommerce'),
+            wp_strip_all_tags(wc_price($base, ['currency' => $moneda])),
+            wp_strip_all_tags(wc_price($total, ['currency' => $moneda]))
+        );
     }
 }

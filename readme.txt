@@ -1,10 +1,10 @@
 === ROKI Connect for WooCommerce ===
 Contributors: rokiconnect
 Tags: payment gateway, credit card, payments, checkout, honduras
-Requires at least: 6.2
-Tested up to: 7.1
+Requires at least: 6.5
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.1.7
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,7 +25,7 @@ Both behave the same in the classic checkout and in the block checkout.
 
 **What it does for you**
 
-* **Refunds and voids from the admin.** If the transaction can still be voided, the plugin voids it instead of refunding it: a void never shows up on the customer's card statement.
+* **Refunds and voids from the admin.** Eligible full voids take effect immediately. ROKI reviews refund requests before WooCommerce records a refund.
 * **Automatic reconciliation.** Every five minutes it looks at pending orders and asks ROKI about them. If a webhook is lost to a deployment or a network outage, your customer is not left with a stuck order.
 * **Verified webhooks.** The signature is checked with HMAC-SHA256 over the raw body and in constant time, and repeated deliveries are discarded by their event id.
 * **A diagnostics button.** It checks your configuration end to end - key, environment, webhook, signature - and tells you exactly what is missing, instead of failing only when a customer tries to pay.
@@ -51,11 +51,13 @@ Built in Honduras by Danilo Antúnez.
 
 1. Upload the plugin folder to `/wp-content/plugins/`, or install it from **Plugins > Add New**.
 2. Activate it from the **Plugins** menu.
-3. Go to **WooCommerce > Settings > Payments > ROKI Connect**.
-4. Paste your secret key. It starts with `sk_test_` for testing and with `sk_live_` to charge for real. You will find it in the API integration tab of the ROKI portal.
-5. In the mode selector, labelled `Como cobra`, choose how you want to charge: `Checkout de ROKI (el cliente sale de tu tienda)` sends the customer out to ROKI, and `Campos de tarjeta en tu tienda` draws the card fields inside your own checkout. For the second one you also need the publishable key (`pk_test_` or `pk_live_`) and your store must be served over HTTPS.
-6. Copy the webhook address shown on that screen, register it in the ROKI portal, and paste back the signing secret it gives you.
-7. Press the `Ejecutar diagnostico` button. If every check comes out green, you can start charging.
+3. Press `Conectar con ROKI` in the notice that appears, or go to **WooCommerce > Settings > Payments > ROKI Connect**. The screen is split into four steps.
+4. `Paso 1`: paste your secret key. It starts with `sk_test_` for testing and with `sk_live_` to charge for real. You will find it in the API integration tab of the ROKI portal. A key pasted in the wrong field is not saved, and the screen tells you why.
+5. `Paso 2`: copy the webhook address shown on that screen, register it in the ROKI portal, and paste back the signing secret it gives you.
+6. `Paso 3`: tick `Activar` and choose how you want to charge in `Cómo cobra`: `Checkout de ROKI (el cliente sale de tu tienda)` sends the customer out to ROKI, and `Campos de tarjeta en tu tienda` draws the card fields inside your own checkout. For the second one you also need the publishable key (`pk_test_` or `pk_live_`) and your store must be served over HTTPS.
+7. `Paso 4`: save, then press the `Ejecutar diagnostico` button. If every check comes out green, you can start charging.
+
+The store currency must be Honduran lempira (HNL). With any other currency the payment method is not offered at checkout, so an order in another currency can never be charged as if it were in lempiras.
 
 == Frequently Asked Questions ==
 
@@ -73,7 +75,7 @@ Nothing serious. Every five minutes the plugin looks at the orders that are stil
 
 = Can I refund from WooCommerce? =
 
-Yes, from the order. The plugin tries to void first, which is the right thing to do while the transaction has not settled, and refunds it if it can no longer be voided.
+Yes. An eligible full void is immediate. For a refund, ROKI returns HTTP 202 with a `refund_request`. The order note shows the request ID. The pending notice means the request was submitted; do not submit it again. WooCommerce records the applied amount after the signed refund webhook arrives. In the order's actions, select **Consultar estado del reembolso en ROKI** to check `GET /payments/{transaction_id}/refund-requests` and recover a missed notification. A rejection adds an order note with the reason.
 
 = Which currency does it charge in? =
 
@@ -96,7 +98,7 @@ There are exactly four, and all four are ROKI:
 | Where in the code | Address | When it happens |
 |---|---|---|
 | `includes/class-roki-gateway.php` | `https://aura.roki.systems/api/connect/v1` | Server-side. Creating a payment, reading its status, voiding, refunding, fetching a receipt |
-| `includes/class-roki-gateway.php` | `https://aura.roki.systems/api/connect/embed/confirm` | Server-side. Only in the embedded card-fields mode, to complete a charge from the single-use token |
+| `includes/class-roki-gateway.php` | `https://aura.roki.systems/api/connect/v1/embed/confirm` | Server-side. Only in the embedded card-fields mode, to complete a charge from the single-use token |
 | `includes/class-roki-gateway.php` | `https://aura.roki.systems/connect/components/v1/roki.js` | In the customer's browser, on the checkout page of the classic checkout, only in the embedded card-fields mode |
 | `includes/class-roki-blocks.php` | `https://aura.roki.systems/connect/components/v1/roki.js` | The same script, for the block checkout |
 
@@ -139,12 +141,48 @@ reaches your page or your server - only the token does, and your server exchange
 
 == Screenshots ==
 
-1. ROKI Connect offered as a payment method in the store checkout.
-2. The settings screen, with the selector between the two ways of charging.
+1. ROKI Connect offered as a payment method in the block checkout, with the ROKI logo.
+2. The settings screen, organised in four steps: account, payment notices, how to charge, and the final check.
 3. The diagnostics, checking the configuration point by point.
 4. A paid order, showing its ROKI transaction identifier.
 
 == Changelog ==
+
+= 1.2.0 =
+* ES: Una orden ya no se marca pagada si ROKI cobró menos que su total (enlace viejo pagado después de cambiar el carrito) o en otra moneda: queda en espera con una nota que explica la diferencia.
+* ES: La pasarela solo se ofrece cuando la tienda cobra en lempiras (HNL). Una tienda en otra moneda ya no puede crear un cobro en lempiras por el mismo número.
+* ES: Si la red falla al crear el pago, se reintenta una vez con la misma clave de idempotencia, sin riesgo de crear dos pagos.
+* ES: Con los campos en la tienda, si ROKI no responde al confirmar la tarjeta, el comprador va a la página de su pedido en vez de quedar en el checkout con riesgo de pagar dos veces.
+* ES: Ajustes en cuatro pasos y en español con tildes, aviso «Conectar con ROKI» después de instalar, y validación de las llaves al guardar.
+* ES: Mensajes claros para el comprador: siempre dicen si se hizo o no un cobro y qué hacer. La página del pedido explica si el pago se está confirmando o si no se completó, con un botón para pagar de nuevo.
+* ES: El logo de ROKI aparece junto al medio de pago en el checkout por bloques.
+* ES: Los avisos de error del checkout clásico se escriben como texto, no como HTML.
+* ES: La conciliación cada cinco minutos se vuelve a programar sola si falta, también después de actualizar.
+* ES: El ajuste «Comisión al cliente» aclara que solo aplica con el checkout de ROKI; con los campos en la tienda se cobra el total de la orden.
+* ES: Probado con WordPress 7.2 y WooCommerce 11.4. Requiere WordPress 6.5 o superior.
+* EN: An order is no longer marked as paid when ROKI charged less than its total (an old payment link paid after the cart changed) or in another currency: it is put on hold with a note that explains the difference.
+* EN: The gateway is only offered when the store charges in Honduran lempira (HNL). A store in another currency can no longer create a lempira charge for the same number.
+* EN: A network failure while creating the payment is retried once with the same idempotency key, so it cannot create two payments.
+* EN: With the card fields in the store, if ROKI does not answer while confirming the card, the customer goes to the order page instead of staying at the checkout, where paying again could charge twice.
+* EN: Settings grouped in four steps, a "Conectar con ROKI" notice after installing, and keys validated on save.
+* EN: Clear customer messages that always say whether a charge was made and what to do next. The order page explains whether the payment is being confirmed or did not go through, with a button to pay again.
+* EN: The ROKI logo is shown next to the payment method in the block checkout.
+* EN: Classic checkout error notices are written as text, never as HTML.
+* EN: The five-minute reconciliation reschedules itself when missing, including after an update.
+* EN: The «Customer pays the fee» setting now says it only applies to the ROKI checkout; with the card fields in the store the order total is charged.
+* EN: Tested with WordPress 7.2 and WooCommerce 11.4. Requires WordPress 6.5 or later.
+
+= 1.1.9 =
+* ES: Un HTTP 202 deja una solicitud pendiente. El webhook o la acción «Consultar estado del reembolso en ROKI» registra el importe aplicado una sola vez. La consulta muestra el motivo de rechazo en las notas de la orden. La anulación total sigue siendo inmediata. La conciliación cuenta también los reembolsos manuales. Se ignoran los avisos de recurrencia, autorización y guardado de tarjetas. Solo el tipo del evento en el cuerpo firmado puede cambiar el estado del pedido. Se incluye el SDK PHP.
+* EN: HTTP 202 creates a pending refund request. The webhook or the order action records the applied amount once. Checking a rejected request adds its reason to the order notes. Full voids remain immediate. Reconciliation also counts manual refunds. Recurring, authorization and saved-card notifications are ignored. Only the event type in the signed body can change order status. The PHP SDK is bundled.
+
+= 1.1.8 =
+* Embedded card fields: the charge is now confirmed at `https://aura.roki.systems/api/connect/v1/embed/confirm`.
+  ROKI moved the route under `/v1` and the old address answers with a permanent redirect; card
+  payments in the embedded mode depend on reaching the new one directly.
+* Webhooks are now deduplicated by the event `id` in the body as well as by the delivery header,
+  so a redelivered event is never applied twice.
+* Bundled ROKI Connect PHP SDK updated to 3.0.0.
 
 = 1.1.7 =
 * The External services section now lists, one by one, every address this plugin contacts, which
@@ -208,6 +246,13 @@ reaches your page or your server - only the token does, and your server exchange
 * Automatic reconciliation every five minutes.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Security and reliability update: underpaid or wrong-currency payments no longer mark an order as paid, and the embedded card fields work again for stores still on 1.1.7. Your settings are kept.
+
+= 1.1.8 =
+Required if you use the embedded card fields: ROKI moved the confirmation address and the old one
+no longer returns a payment result. Nothing in your configuration changes.
 
 = 1.1.7 =
 Directory housekeeping plus one hardening fix. Nothing in your configuration changes and no screen

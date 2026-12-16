@@ -127,7 +127,16 @@ class Roki_Reconciler
                 } elseif (in_array($estado, ['expired', 'cancelled'], true)) {
                     $orden->update_status('cancelled', __('ROKI reporta el pago como vencido.', 'roki-connect-for-woocommerce'));
                     $resueltas++;
-                } elseif ($estado === 'voided' || $estado === 'refunded') {
+                } elseif (in_array($estado, ['refunded', 'partially_refunded'], true)) {
+                    // Si se perdió el aviso de cobro, la orden aún no tiene UUID. La consulta
+                    // autenticada acaba de confirmar una transacción cobrada y luego revertida.
+                    $uuid = (string) ($pago['transaction_id'] ?? '');
+                    $guardado = (string) $orden->get_meta('_roki_transaction_id');
+                    if ($uuid !== '' && ($guardado === '' || $guardado === $uuid)) {
+                        Roki_Webhook::marcar_pagada($orden, $pago, __('conciliacion', 'roki-connect-for-woocommerce'));
+                        Roki_Refunds::consultar($orden);
+                    }
+                } elseif ($estado === 'voided') {
                     $orden->update_status('refunded', __('ROKI reporta la transaccion revertida.', 'roki-connect-for-woocommerce'));
                     $resueltas++;
                 }

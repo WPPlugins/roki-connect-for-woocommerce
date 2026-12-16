@@ -5,8 +5,8 @@ declare(strict_types=1);
 /**
  * ROKI Connect - PHP client.
  *
- * Generated from openapi.yaml v2.0.0. Do not edit by hand: run sdk/generate.mjs.
- * Client version 2.0.0, build cf8a8dd - compare the build against yours before
+ * Based on the client generated from openapi.yaml v3.0.0, with the refund-requests endpoint.
+ * Client version 3.0.0, build 4f9c27b-refund-requests - compare the build against yours before
  * deciding whether your copy is current. No dependencies beyond ext-curl and ext-json.
  *
  *   $roki = new RokiConnect(getenv('ROKI_SECRET_KEY'));
@@ -26,11 +26,11 @@ final class RokiConnect
      *
      * Plugins compare this against a minimum with version_compare(), which reads semver build
      * metadata as an unknown prerelease - lower than the bare version. A VERSION of
-     * '2.0.0+build.cf8a8dd' makes version_compare('2.0.0+build.cf8a8dd', '2.0.0', '>=') false, so the
+     * '3.0.0+build.4f9c27b' makes version_compare('3.0.0+build.4f9c27b', '3.0.0', '>=') false, so the
      * WooCommerce and GiveWP plugins told the merchant to update an SDK that was already current,
      * in an admin notice that never went away. The fingerprint goes in BUILD instead.
      */
-    public const VERSION = '2.0.0';
+    public const VERSION = '3.0.0';
 
     /**
      * Fingerprint of the contract, the alias map and the generator templates this file came out of.
@@ -39,10 +39,10 @@ final class RokiConnect
      * question - are these two copies the same file? Different BUILD, different file. It rides
      * along in the User-Agent, which is free text nobody sorts.
      */
-    public const BUILD = 'cf8a8dd';
+    public const BUILD = '4f9c27b-refund-requests';
 
     /** The openapi.yaml version this file was generated from. */
-    public const API_VERSION = '2.0.0';
+    public const API_VERSION = '3.0.0';
 
     private string $key;
     private string $base;
@@ -156,7 +156,7 @@ final class RokiConnect
         );
     }
 
-    /** Refund a transaction */
+    /** Submit a refund request for ROKI review (HTTP 202). */
     public function refundTransaction(string|int $transaction_id, array $body): array
     {
         $this->guard($body, ['amount', 'reason'], ['amount'], 'refundTransaction');
@@ -164,6 +164,19 @@ final class RokiConnect
             'POST',
             '/payments/' . rawurlencode((string) $transaction_id) . '/refund',
             $body,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** List the pending, applied and rejected refund requests for this transaction. */
+    public function listRefundRequests(string|int $transaction_id): array
+    {
+        return $this->request(
+            'GET',
+            '/payments/' . rawurlencode((string) $transaction_id) . '/refund-requests',
+            null,
             [],
             null,
             null
@@ -259,14 +272,348 @@ final class RokiConnect
     /** Confirm an embedded-components payment */
     public function confirmEmbeddedPayment(array $body): array
     {
-        $this->guard($body, ['amount', 'currency_code', 'payment_token', 'publishable_key', 'external_reference', 'success_redirect_url', 'failed_redirect_url', 'description', 'metadata'], ['amount', 'currency_code', 'payment_token', 'publishable_key'], 'confirmEmbeddedPayment');
+        $this->guard($body, ['amount', 'currency_code', 'payment_token', 'publishable_key', 'external_reference', 'success_redirect_url', 'failed_redirect_url', 'description', 'metadata', 'customer', 'locale'], ['amount', 'currency_code', 'payment_token', 'publishable_key'], 'confirmEmbeddedPayment');
         return $this->request(
             'POST',
-            '/confirm',
+            '/embed/confirm',
             $body,
             [],
             null,
-            'https://aura.roki.systems/api/connect/embed'
+            null
+        );
+    }
+
+    /** Confirm an embedded checkout created by the server (obligations) */
+    public function confirmEmbeddedCheckout(string|int $checkout_id, array $body): array
+    {
+        $this->guard($body, ['payment_token', 'publishable_key'], ['payment_token', 'publishable_key'], 'confirmEmbeddedCheckout');
+        return $this->request(
+            'POST',
+            '/embed/checkouts/' . rawurlencode((string) $checkout_id) . '/confirm',
+            $body,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** Read the webhook endpoint of this key's environment */
+    public function getWebhookEndpoint(): array
+    {
+        return $this->request(
+            'GET',
+            '/webhooks',
+            null,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** Create the webhook endpoint, or change its URL */
+    public function upsertWebhookEndpoint(array $body, ?string $idempotencyKey = null): array
+    {
+        $this->guard($body, ['webhook_url'], ['webhook_url'], 'upsertWebhookEndpoint');
+        return $this->request(
+            'POST',
+            '/webhooks',
+            $body,
+            [],
+            $idempotencyKey ?? $this->newIdempotencyKey(),
+            null
+        );
+    }
+
+    /** Issue a new signing secret */
+    public function rotateWebhookSecret(?string $idempotencyKey = null): array
+    {
+        return $this->request(
+            'POST',
+            '/webhooks/rotate-secret',
+            null,
+            [],
+            $idempotencyKey ?? $this->newIdempotencyKey(),
+            null
+        );
+    }
+
+    /** Pause delivery */
+    public function disableWebhookEndpoint(): array
+    {
+        return $this->request(
+            'POST',
+            '/webhooks/disable',
+            null,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** Resume delivery */
+    public function enableWebhookEndpoint(): array
+    {
+        return $this->request(
+            'POST',
+            '/webhooks/enable',
+            null,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** Send a signed webhook.test ping */
+    public function testWebhookEndpoint(): array
+    {
+        return $this->request(
+            'POST',
+            '/webhooks/test',
+            null,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** List recent delivery attempts */
+    public function listWebhookDeliveries(array $query = []): array
+    {
+        return $this->request(
+            'GET',
+            '/webhooks/deliveries',
+            null,
+            $query,
+            null,
+            null
+        );
+    }
+
+    /** Look up a customer's open obligations (Collections, Education) */
+    public function listObligations(array $query = []): array
+    {
+        return $this->request(
+            'GET',
+            '/obligations',
+            null,
+            $query,
+            null,
+            null
+        );
+    }
+
+    /** Read one obligation */
+    public function getObligation(string|int $obligation_id): array
+    {
+        return $this->request(
+            'GET',
+            '/obligations/' . rawurlencode((string) $obligation_id) . '',
+            null,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** Create a payment locked to an obligation's amount */
+    public function payObligation(string|int $obligation_id, array $body = [], ?string $idempotencyKey = null): array
+    {
+        $this->guard($body, ['mode', 'external_reference', 'amount'], [], 'payObligation');
+        return $this->request(
+            'POST',
+            '/obligations/' . rawurlencode((string) $obligation_id) . '/pay',
+            $body,
+            [],
+            $idempotencyKey ?? $this->newIdempotencyKey(),
+            null
+        );
+    }
+
+    /** Read the merchant's automatic-debit agreement */
+    public function getAutomaticDebitAgreement(): array
+    {
+        return $this->request(
+            'GET',
+            '/automatic-debit/agreement',
+            null,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** Enrol a card for automatic debit (1.00 HNL + 3DS + void) */
+    public function createAutomaticDebitAuthorization(array $body, ?string $idempotencyKey = null): array
+    {
+        $this->guard($body, ['customer', 'internal_reference', 'card_pan', 'card_expiry_month', 'card_expiry_year', 'card_cvv', 'scope', 'cap_per_charge', 'terms_accepted', 'signature', 'success_url', 'cancel_url'], ['customer', 'internal_reference', 'card_pan', 'card_expiry_month', 'card_expiry_year', 'card_cvv', 'scope', 'terms_accepted'], 'createAutomaticDebitAuthorization');
+        return $this->request(
+            'POST',
+            '/automatic-debit/authorizations',
+            $body,
+            [],
+            $idempotencyKey ?? $this->newIdempotencyKey(),
+            null
+        );
+    }
+
+    /** Read an enrolment */
+    public function getAutomaticDebitAuthorization(string|int $authorization_id): array
+    {
+        return $this->request(
+            'GET',
+            '/automatic-debit/authorizations/' . rawurlencode((string) $authorization_id) . '',
+            null,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** Create a hold (authorize now, capture or release later) */
+    public function createPaymentAuthorization(array $body, ?string $idempotencyKey = null): array
+    {
+        $this->guard($body, ['amount', 'currency_code', 'expires_at', 'success_url', 'cancel_url', 'description', 'customer'], ['amount', 'currency_code', 'expires_at', 'success_url', 'cancel_url'], 'createPaymentAuthorization');
+        return $this->request(
+            'POST',
+            '/payment-authorizations',
+            $body,
+            [],
+            $idempotencyKey ?? $this->newIdempotencyKey(),
+            null
+        );
+    }
+
+    /** Read a hold */
+    public function getPaymentAuthorization(string|int $payment_authorization_id): array
+    {
+        return $this->request(
+            'GET',
+            '/payment-authorizations/' . rawurlencode((string) $payment_authorization_id) . '',
+            null,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** Capture the full authorized amount */
+    public function capturePaymentAuthorization(string|int $payment_authorization_id): array
+    {
+        return $this->request(
+            'POST',
+            '/payment-authorizations/' . rawurlencode((string) $payment_authorization_id) . '/capture',
+            null,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** Release (void) an authorized hold */
+    public function releasePaymentAuthorization(string|int $payment_authorization_id, array $body): array
+    {
+        $this->guard($body, ['reason', 'notes'], ['reason'], 'releasePaymentAuthorization');
+        return $this->request(
+            'POST',
+            '/payment-authorizations/' . rawurlencode((string) $payment_authorization_id) . '/release',
+            $body,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** List recurring arrangements */
+    public function listRecurring(array $query = []): array
+    {
+        return $this->request(
+            'GET',
+            '/recurring',
+            null,
+            $query,
+            null,
+            null
+        );
+    }
+
+    /** Create a recurring arrangement on a saved card */
+    public function createRecurring(array $body): array
+    {
+        $this->guard($body, ['payment_method_id', 'amount', 'currency_code', 'frequency', 'billing_day', 'description', 'external_reference'], ['payment_method_id', 'amount', 'currency_code', 'frequency'], 'createRecurring');
+        return $this->request(
+            'POST',
+            '/recurring',
+            $body,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** Read a recurring arrangement */
+    public function getRecurring(string|int $recurring_id): array
+    {
+        return $this->request(
+            'GET',
+            '/recurring/' . rawurlencode((string) $recurring_id) . '',
+            null,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** Cancel a recurring arrangement */
+    public function cancelRecurring(string|int $recurring_id): array
+    {
+        return $this->request(
+            'DELETE',
+            '/recurring/' . rawurlencode((string) $recurring_id) . '',
+            null,
+            [],
+            null,
+            null
+        );
+    }
+
+    /** Trigger a merchant-initiated charge (no 3DS) */
+    public function chargeRecurring(string|int $recurring_id, array $body = [], ?string $idempotencyKey = null): array
+    {
+        $this->guard($body, ['amount'], [], 'chargeRecurring');
+        return $this->request(
+            'POST',
+            '/recurring/' . rawurlencode((string) $recurring_id) . '/charge',
+            $body,
+            [],
+            $idempotencyKey ?? $this->newIdempotencyKey(),
+            null
+        );
+    }
+
+    /** Create a locked sale session (mode 4, hosted fields) */
+    public function createSaleSession(array $body, ?string $idempotencyKey = null): array
+    {
+        $this->guard($body, ['amount', 'currency_code', 'external_reference', 'description', 'metadata', 'expires_at', 'three_ds_return_url', 'customer'], ['amount', 'currency_code', 'external_reference', 'customer'], 'createSaleSession');
+        return $this->request(
+            'POST',
+            '/sales/sessions',
+            $body,
+            [],
+            $idempotencyKey ?? $this->newIdempotencyKey(),
+            null
+        );
+    }
+
+    /** Read a sale session's state */
+    public function getSaleSession(string|int $session_id): array
+    {
+        return $this->request(
+            'GET',
+            '/sales/sessions/' . rawurlencode((string) $session_id) . '',
+            null,
+            [],
+            null,
+            null
         );
     }
 
@@ -527,9 +874,9 @@ final class RokiFieldAliases
         'amount' => "In Stripe this is \"amount\"; in ROKI it is \"amount\". Same name, different unit: ROKI's amount is decimal units (1500.00 = L 1,500.00, minimum 0.01), so divide Stripe's integer by 100 before sending, and enforce your own ceiling because ROKI enforces no maximum and would silently create a...",
         'amount_cents' => "In Stripe this is \"amount_cents\"; in ROKI it is \"amount\". ROKI has no cents field anywhere: convert to decimal units and send amount; this is one of the few wrong names that fails loudly rather than silently, returning 422 'El campo amount es obligatorio.' because amount is required.",
         'currency' => "In Stripe this is \"currency\"; in ROKI it is \"currency_code\". POST /payments wants the ISO 4217 *numeric* code as a string ('340' = HNL), not the alphabetic one; the alphabetic form ('HNL') is accepted only on /payments/token-charge, /payment-methods/{id}/charge and /confirm, and the response echoes...",
-        'payment_method_types' => "Stripe has \"payment_method_types\", ROKI has no equivalent. ROKI is card-only and the integration mode is chosen by which endpoint you call - POST /payments for hosted checkout, POST /confirm for embedded card fields, POST /payment-methods/{id}/charge for a saved card - so drop the field entirely,...",
-        'success_url' => "In Stripe this is \"success_url\"; in ROKI it is \"success_url\". Identical name on POST /payments, but the embedded-components endpoint POST /confirm calls it success_redirect_url; only http/https is accepted (custom app schemes like myapp:// return 422), and a customer landing there is never proof of...",
-        'cancel_url' => "In Stripe this is \"cancel_url\"; in ROKI it is \"cancel_url\". Same name on POST /payments; the embedded-components equivalent is failed_redirect_url on POST /confirm, which means 'the charge failed', not 'the customer backed out', so the two are not interchangeable.",
+        'payment_method_types' => "Stripe has \"payment_method_types\", ROKI has no equivalent. ROKI is card-only and the integration mode is chosen by which endpoint you call - POST /payments for hosted checkout, POST /embed/confirm for embedded card fields, POST /payment-methods/{id}/charge for a saved card - so drop the field entirely,...",
+        'success_url' => "In Stripe this is \"success_url\"; in ROKI it is \"success_url\". Identical name on POST /payments, but the embedded-components endpoint POST /embed/confirm calls it success_redirect_url; only http/https is accepted (custom app schemes like myapp:// return 422), and a customer landing there is never proof of...",
+        'cancel_url' => "In Stripe this is \"cancel_url\"; in ROKI it is \"cancel_url\". Same name on POST /payments; the embedded-components equivalent is failed_redirect_url on POST /embed/confirm, which means 'the charge failed', not 'the customer backed out', so the two are not interchangeable.",
         'customer_email' => "In Stripe this is \"customer_email\"; in ROKI it is \"customer.email\". In ROKI it lives inside the optional customer prefill object (customer.email, alongside name, phone, identity_number), it creates no customer record, it stays editable unless you also send lock_customer_fields: true, and it is echoed back...",
         'metadata' => "In Stripe and Mercado Pago this is \"metadata\"; in ROKI it is \"metadata\". Same name and same purpose - returned untouched on retrieval and in every webhook, never shown to the customer - but it must be a JSON object or you get 422 ('El campo metadata debe ser un array.'), and when you send none ROKI may return...",
         'client_reference_id' => "In Stripe this is \"client_reference_id\"; in ROKI it is \"external_reference\". ROKI's external_reference is required (max 191) and, despite the name, is NOT unique - two creates with the same value produce two separately payable links - so duplicate protection has to come from Idempotency-Key; you can filter by it...",
@@ -561,7 +908,7 @@ final class RokiFieldAliases
         'sandbox_init_point' => "Mercado Pago has \"sandbox_init_point\", ROKI has no equivalent. ROKI has no second URL - the environment is decided solely by the API key prefix (sk_test_ = sandbox, sk_live_ = production) over identical routes, so use checkout_url in both and just swap the key.",
         'preference_id' => "In Mercado Pago this is \"preference_id\"; in ROKI it is \"id\". ROKI has no preference object - POST /payments creates the payment itself - and the returned numeric id serves only GET /payments/{id}, so persist it, because the only other way back to a payment is paging GET /payments.",
         'payment_method_id' => "Mercado Pago has \"payment_method_id\", ROKI has no equivalent. The most dangerous false friend in this table - ROKI does have a payment_method_id, but it is a URL PATH PARAMETER carrying an opaque saved-card reference (pm_7k2n9xqf31ab), not a brand selector, and ROKI Connect offers no method selection...",
-        'token' => "In Mercado Pago this is \"token\"; in ROKI it is \"payment_token\". Same architecture, but one ROKI name covers two non-interchangeable values: mode 2 sends the iframe SDK's tok_* to POST https://aura.roki.systems/api/connect/embed/confirm alongside publishable_key (note the base is /api/connect/embed, not...",
+        'token' => "In Mercado Pago this is \"token\"; in ROKI it is \"payment_token\". Same architecture, but one ROKI name covers two non-interchangeable values: mode 2 sends the iframe SDK's tok_* to POST https://aura.roki.systems/api/connect/v1/embed/confirm alongside publishable_key (the old /api/connect/embed base now answers 308)...",
         'installments' => "Mercado Pago has \"installments\", ROKI has no equivalent. ROKI Connect exposes no installment plans whatsoever and there is no workaround - and because unknown fields are silently dropped, leaving installments in the body returns 201 while the customer is charged in full, so strip it out...",
         'currency_id' => "In Mercado Pago this is \"currency_id\"; in ROKI it is \"currency_code\". Top-level rather than per-item, and inconsistent inside ROKI itself: POST /payments requires the NUMERIC ISO 4217 code (\"340\" = HNL) while POST /payments/token-charge and the embed confirm accept the alphabetic \"HNL\" - and only currencies...",
         'expires' => "Mercado Pago has \"expires\", ROKI has no equivalent. ROKI has no on/off switch - simply send expires_at to set an expiry, or omit it entirely for a link with no expiry.",
