@@ -92,14 +92,14 @@
 					if (!componente.current) {
 						resolver({
 							type: respuesta.responseTypes ? respuesta.responseTypes.ERROR : 'error',
-							message: textos.error || 'No pudimos procesar la tarjeta.'
+							message: textos.error || 'We could not process the card.'
 						});
 						return;
 					}
 					if (!completo.current) {
 						resolver({
 							type: respuesta.responseTypes ? respuesta.responseTypes.ERROR : 'error',
-							message: textos.incompleto || 'Completa los datos de la tarjeta.'
+							message: textos.incompleto || 'Enter the card details.'
 						});
 						return;
 					}
@@ -128,7 +128,7 @@
 						var codigo = /^[A-Za-z0-9_-]{1,12}$/.test(bruto) ? ' (' + bruto + ')' : '';
 						resolver({
 							type: respuesta.responseTypes ? respuesta.responseTypes.ERROR : 'error',
-							message: (textos.rechazado || 'La tarjeta fue rechazada.') + codigo
+							message: (textos.rechazado || 'The card was declined.') + codigo
 						});
 					});
 
@@ -139,7 +139,7 @@
 							yaRespondio = true;
 							resolver({
 								type: respuesta.responseTypes ? respuesta.responseTypes.ERROR : 'error',
-								message: textos.error || 'No pudimos procesar la tarjeta.'
+								message: textos.error || 'We could not process the card.'
 							});
 						}
 					}

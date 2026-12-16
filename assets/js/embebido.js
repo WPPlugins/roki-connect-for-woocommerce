@@ -22,7 +22,7 @@
 	   comprador veia un recuadro vacio y un boton que no respondia. Ahora se le dice. */
 	if (typeof window.RokiConnect !== 'function') {
 		$(function () {
-			$('#roki-campos-tarjeta').text((cfg.textos && cfg.textos.sinCargar) || 'No se pudo cargar el formulario de tarjeta.');
+			$('#roki-campos-tarjeta').text((cfg.textos && cfg.textos.sinCargar) || 'The card form could not be loaded.');
 		});
 		return;
 	}
@@ -99,7 +99,7 @@
 			var token = d && d.payment_token;
 			if (!token) {
 				desbloquear();
-				aviso(cfg.textos ? cfg.textos.error : 'No pudimos procesar la tarjeta.');
+				aviso(cfg.textos ? cfg.textos.error : 'We could not process the card.');
 				return;
 			}
 			$('#roki_payment_token').val(token);
@@ -110,7 +110,7 @@
 		componente.on('payment_failed', function (d) {
 			desbloquear();
 			listo = false;
-			aviso((cfg.textos ? cfg.textos.rechazado : 'La tarjeta fue rechazada.') + codigoDe(d));
+			aviso((cfg.textos ? cfg.textos.rechazado : 'The card was declined.') + codigoDe(d));
 		});
 	}
 
@@ -135,7 +135,7 @@
 			return false;           // ya hay un token en camino
 		}
 		if (!completo) {
-			aviso(cfg.textos ? cfg.textos.incompleto : 'Completa los datos de la tarjeta.');
+			aviso(cfg.textos ? cfg.textos.incompleto : 'Enter the card details.');
 			return false;
 		}
 		enviando = true;
@@ -143,7 +143,7 @@
 			componente.submit();
 		} catch (e) {
 			desbloquear();
-			aviso(cfg.textos ? cfg.textos.error : 'No pudimos procesar la tarjeta.');
+			aviso(cfg.textos ? cfg.textos.error : 'We could not process the card.');
 		}
 		return false;
 	});

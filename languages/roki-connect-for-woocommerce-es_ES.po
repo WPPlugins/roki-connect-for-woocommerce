@@ -1,0 +1,737 @@
+# Copyright (C) 2026 ROKI
+# This file is distributed under the GPL-2.0-or-later.
+# Traducción al español de España, de usted. Generado por distribucion/woocommerce/traducciones.php.
+msgid ""
+msgstr ""
+"Project-Id-Version: ROKI Connect for WooCommerce 1.2.1\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/roki-connect-for-woocommerce\n"
+"POT-Creation-Date: 2026-12-16 21:35+0000\n"
+"PO-Revision-Date: 2026-12-16 21:35+0000\n"
+"Last-Translator: ROKI\n"
+"Language-Team: español de España\n"
+"Language: es_ES\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Domain: roki-connect-for-woocommerce\n"
+
+#. Plugin Name of the plugin
+msgid "ROKI Connect for WooCommerce"
+msgstr "ROKI Connect for WooCommerce"
+
+#. Plugin URI of the plugin
+msgid "https://connect.roki.la/conectores/woocommerce"
+msgstr "https://connect.roki.la/conectores/woocommerce"
+
+#. Description of the plugin
+msgid "Accept credit and debit cards in your WooCommerce store with ROKI Connect. Classic and block checkout, verified payment notifications, voids and refunds from the admin."
+msgstr "Cobre con tarjeta de crédito y débito en su tienda WooCommerce con ROKI Connect. Checkout clásico y por bloques, avisos de pago verificados, anulaciones y reembolsos desde el panel."
+
+#. Author of the plugin
+msgid "ROKI"
+msgstr "ROKI"
+
+#. Author URI of the plugin
+msgid "https://roki.la"
+msgstr "https://roki.la"
+
+#: includes/class-roki-diagnostics.php:74
+msgid "Step 4. Check that everything works"
+msgstr "Paso 4. Compruebe que todo funciona"
+
+#: includes/class-roki-diagnostics.php:75
+msgid "Save your changes and press the button: it checks the key, the currency, the payment notifications and their secret against ROKI. If everything is green, you are ready to take payments."
+msgstr "Guarde los cambios y presione el botón: comprueba la llave, la moneda, el aviso de pagos y su secreto contra ROKI. Si todo sale en verde, ya puede cobrar."
+
+#: includes/class-roki-diagnostics.php:76
+msgid "Run diagnostics"
+msgstr "Ejecutar diagnóstico"
+
+#: includes/class-roki-diagnostics.php:77
+msgid "Checking..."
+msgstr "Comprobando..."
+
+#: includes/class-roki-diagnostics.php:78
+msgid "The diagnostics could not run. Reload the page and try again."
+msgstr "No se pudo ejecutar el diagnóstico. Recargue la página e inténtelo de nuevo."
+
+#: includes/class-roki-diagnostics.php:186
+msgid "The payment gateway was not found"
+msgstr "No se encontró la pasarela"
+
+#: includes/class-roki-diagnostics.php:195
+msgid "The secret key is missing"
+msgstr "Falta la llave secreta"
+
+#: includes/class-roki-diagnostics.php:196
+msgid "Paste it in Step 1 and save your changes."
+msgstr "Péguela en el Paso 1 y guarde los cambios."
+
+#: includes/class-roki-diagnostics.php:202
+msgid "The key does not have the expected format"
+msgstr "La llave no tiene el formato esperado"
+
+#: includes/class-roki-diagnostics.php:203
+msgid "It must start with sk_test_ or sk_live_."
+msgstr "Tiene que empezar con sk_test_ o sk_live_."
+
+#: includes/class-roki-diagnostics.php:207
+msgid "Production environment with a sandbox key"
+msgstr "Entorno de producción con llave de sandbox"
+
+#: includes/class-roki-diagnostics.php:208
+msgid "Charges would not be real."
+msgstr "Los cobros no serían reales."
+
+#: includes/class-roki-diagnostics.php:210
+msgid "Sandbox environment with a production key"
+msgstr "Entorno sandbox con llave de producción"
+
+#: includes/class-roki-diagnostics.php:211
+msgid "Careful: testing would charge real money."
+msgstr "Cuidado: al probar cobraría de verdad."
+
+#: includes/class-roki-diagnostics.php:213
+msgid "The key matches the chosen environment"
+msgstr "La llave corresponde al entorno elegido"
+
+#: includes/class-roki-diagnostics.php:214
+msgid "sandbox"
+msgstr "sandbox"
+
+#: includes/class-roki-diagnostics.php:214 includes/class-roki-order-panel.php:75
+msgid "production"
+msgstr "producción"
+
+#: includes/class-roki-diagnostics.php:223
+msgid "You chose card fields in your store, but they are not being used"
+msgstr "Eligió campos en su tienda, pero no se están usando"
+
+#: includes/class-roki-diagnostics.php:226
+msgid "Card fields inside your store"
+msgstr "Campos de tarjeta dentro de su tienda"
+
+#: includes/class-roki-diagnostics.php:227
+msgid "Publishable key saved and store on HTTPS. The customer does not leave your site."
+msgstr "Llave publicable cargada y tienda en HTTPS. El cliente no sale de su sitio."
+
+#: includes/class-roki-diagnostics.php:235
+msgid "ROKI accepts the key"
+msgstr "ROKI acepta la llave"
+
+#. translators: %d: number of payments the merchant has in ROKI in this environment
+#: includes/class-roki-diagnostics.php:238
+#, php-format
+msgid "The merchant has %d payment in this environment."
+msgid_plural "The merchant has %d payments in this environment."
+msgstr[0] "El comercio tiene %d pago en este entorno."
+msgstr[1] "El comercio tiene %d pagos en este entorno."
+
+#: includes/class-roki-diagnostics.php:242
+msgid "ROKI rejected the key"
+msgstr "ROKI rechazó la llave"
+
+#. translators: %s: store currency code, for example HNL
+#: includes/class-roki-diagnostics.php:251
+#, php-format
+msgid "The store currency is %s"
+msgstr "La moneda de la tienda es %s"
+
+#. translators: %s: store currency code, for example USD
+#: includes/class-roki-diagnostics.php:256
+#, php-format
+msgid "The store charges in %s, so ROKI is not offered at checkout"
+msgstr "La tienda cobra en %s y ROKI no se ofrece en el checkout"
+
+#: includes/class-roki-diagnostics.php:259
+msgid "ROKI Connect charges in Honduran lempiras (HNL). Change the currency in WooCommerce > Settings > General, or ask ROKI to enable your currency."
+msgstr "ROKI Connect cobra en lempiras (HNL). Cambie la moneda en WooCommerce > Ajustes > General, o pida a ROKI que habilite su moneda."
+
+#: includes/class-roki-diagnostics.php:265
+msgid "The webhook signing secret is missing"
+msgstr "Falta el secreto de firma del webhook"
+
+#. translators: %s: webhook URL of this store
+#: includes/class-roki-diagnostics.php:268
+#, php-format
+msgid "Register %s in the ROKI portal and paste the secret it shows you."
+msgstr "Registre %s en el portal de ROKI y pegue el secreto que le muestre."
+
+#: includes/class-roki-diagnostics.php:286
+msgid "The webhook endpoint does not respond"
+msgstr "El endpoint del webhook no responde"
+
+#: includes/class-roki-diagnostics.php:289
+msgid "The webhook responds and the signature is valid"
+msgstr "El webhook responde y la firma es válida"
+
+#. translators: %d: HTTP status code returned by the webhook endpoint
+#: includes/class-roki-diagnostics.php:294
+#, php-format
+msgid "The webhook answered HTTP %d"
+msgstr "El webhook respondió HTTP %d"
+
+#: includes/class-roki-diagnostics.php:297
+msgid "Check that the secret belongs to the same environment as the key."
+msgstr "Revise que el secreto sea del mismo entorno que la llave."
+
+#: includes/class-roki-diagnostics.php:304
+msgid "Reconciliation is scheduled"
+msgstr "La conciliación está programada"
+
+#. translators: %s: time of the next reconciliation run, for example 14:05
+#: includes/class-roki-diagnostics.php:307
+#, php-format
+msgid "Next run: %s"
+msgstr "Próxima: %s"
+
+#: includes/class-roki-diagnostics.php:310
+msgid "Reconciliation is not scheduled"
+msgstr "La conciliación no está programada"
+
+#: includes/class-roki-diagnostics.php:311
+msgid "Deactivate and reactivate the plugin to schedule it again."
+msgstr "Desactive y vuelva a activar el plugin para reprogramarla."
+
+#: includes/class-roki-gateway.php:26 includes/class-roki-order-panel.php:56
+msgid "ROKI Connect"
+msgstr "ROKI Connect"
+
+#: includes/class-roki-gateway.php:27
+msgid "Accept credit and debit cards through ROKI, with the ROKI hosted checkout or with card fields inside your own store. Complete the four steps below."
+msgstr "Cobre con tarjeta de crédito y débito a través de ROKI, con el checkout alojado de ROKI o con los campos de tarjeta dentro de su propia tienda. Complete los cuatro pasos de abajo."
+
+#: includes/class-roki-gateway.php:44 includes/class-roki-gateway.php:153
+msgid "Credit or debit card"
+msgstr "Tarjeta de crédito o débito"
+
+#: includes/class-roki-gateway.php:70
+msgid "Step 1. Connect your ROKI account"
+msgstr "Paso 1. Conecte su cuenta de ROKI"
+
+#: includes/class-roki-gateway.php:72
+msgid "Your keys are in the ROKI portal, in the API Integration tab. Start in sandbox: with the sk_test_ key you can test the whole flow without moving money."
+msgstr "Las llaves están en el portal de ROKI, en la pestaña Integración API. Empiece en sandbox: con la llave sk_test_ puede probar todo el flujo sin mover dinero."
+
+#: includes/class-roki-gateway.php:75 includes/class-roki-order-panel.php:72
+msgid "Environment"
+msgstr "Entorno"
+
+#: includes/class-roki-gateway.php:78
+msgid "Sandbox (testing, no real charges)"
+msgstr "Sandbox (pruebas, sin cobros reales)"
+
+#: includes/class-roki-gateway.php:79
+msgid "Production (real charges)"
+msgstr "Producción (cobros reales)"
+
+#: includes/class-roki-gateway.php:82
+msgid "Chooses which of the two saved keys is used. sk_test_ is sandbox and sk_live_ is production."
+msgstr "Define cuál de las dos llaves guardadas se usa. sk_test_ es sandbox y sk_live_ es producción."
+
+#: includes/class-roki-gateway.php:85
+msgid "Sandbox secret key"
+msgstr "Llave secreta de sandbox"
+
+#: includes/class-roki-gateway.php:87
+msgid "Starts with sk_test_."
+msgstr "Empieza con sk_test_."
+
+#: includes/class-roki-gateway.php:91
+msgid "Production secret key"
+msgstr "Llave secreta de producción"
+
+#: includes/class-roki-gateway.php:93
+msgid "Starts with sk_live_. It is stored only on your server and is never sent to the browser."
+msgstr "Empieza con sk_live_. Se guarda solo en su servidor y nunca se envía al navegador."
+
+#: includes/class-roki-gateway.php:98
+msgid "Step 2. Payment notifications (webhook)"
+msgstr "Paso 2. Avisos de pago (webhook)"
+
+#. translators: %s: webhook URL of this store
+#: includes/class-roki-gateway.php:102
+#, php-format
+msgid "This is how ROKI tells your store that a payment was approved, so the order is marked as paid on its own. In the ROKI portal, Webhooks tab, register this address and paste here the signing secret it shows you:<br><code class=\"roki-webhook-url\">%s</code>"
+msgstr "Así ROKI le avisa a su tienda cuando un pago se aprueba y la orden se marca pagada sola. En el portal de ROKI, pestaña Webhooks, registre esta dirección y pegue aquí el secreto de firma que le muestre:<br><code class=\"roki-webhook-url\">%s</code>"
+
+#: includes/class-roki-gateway.php:107
+msgid "Webhook signing secret"
+msgstr "Secreto de firma del webhook"
+
+#: includes/class-roki-gateway.php:109
+msgid "Without this secret, notifications are rejected and orders are only confirmed by the automatic check every five minutes."
+msgstr "Sin este secreto los avisos se rechazan y las órdenes solo se confirman con la revisión automática cada cinco minutos."
+
+#: includes/class-roki-gateway.php:114
+msgid "Step 3. How you charge and what the customer sees"
+msgstr "Paso 3. Cómo cobra y qué ve el cliente"
+
+#: includes/class-roki-gateway.php:118
+msgid "Enable"
+msgstr "Activar"
+
+#: includes/class-roki-gateway.php:120
+msgid "Offer ROKI card payments at checkout"
+msgstr "Ofrecer el pago con tarjeta de ROKI en el checkout"
+
+#: includes/class-roki-gateway.php:124
+msgid "How to charge"
+msgstr "Cómo cobra"
+
+#: includes/class-roki-gateway.php:127
+msgid "ROKI checkout (the customer leaves your store)"
+msgstr "Checkout de ROKI (el cliente sale de su tienda)"
+
+#: includes/class-roki-gateway.php:128
+msgid "Card fields in your store"
+msgstr "Campos de tarjeta en su tienda"
+
+#. translators: %s: store URL
+#: includes/class-roki-gateway.php:133
+#, php-format
+msgid "With <b>card fields in your store</b> the customer does not leave: ROKI draws the card fields inside a secure iframe and the card number never goes through your server. It requires the publishable key and an HTTPS store (yours is <code>%s</code>). Make a test charge in sandbox before turning it on for your customers."
+msgstr "Con <b>campos en su tienda</b> el cliente no se va: ROKI dibuja los campos de tarjeta dentro de un iframe seguro y el número nunca pasa por su servidor. Requiere la llave publicable y que su tienda sea HTTPS (la suya es <code>%s</code>). Haga un cobro de prueba en sandbox antes de activarlo para sus clientes."
+
+#: includes/class-roki-gateway.php:138
+msgid "Sandbox publishable key"
+msgstr "Llave publicable de sandbox"
+
+#: includes/class-roki-gateway.php:140
+msgid "Starts with pk_test_. Only needed with the card fields in your store. It goes to the browser on purpose: it cannot charge anything on its own."
+msgstr "Empieza con pk_test_. Solo hace falta con los campos en su tienda. Va en el navegador a propósito: no sirve para cobrar por sí sola."
+
+#: includes/class-roki-gateway.php:144
+msgid "Production publishable key"
+msgstr "Llave publicable de producción"
+
+#: includes/class-roki-gateway.php:146
+msgid "Starts with pk_live_. Only needed with the card fields in your store."
+msgstr "Empieza con pk_live_. Solo hace falta con los campos en su tienda."
+
+#: includes/class-roki-gateway.php:150
+msgid "Title"
+msgstr "Título"
+
+#: includes/class-roki-gateway.php:152
+msgid "What the customer sees when choosing how to pay."
+msgstr "Lo que ve el cliente al elegir cómo pagar."
+
+#: includes/class-roki-gateway.php:157
+msgid "Description"
+msgstr "Descripción"
+
+#: includes/class-roki-gateway.php:159
+msgid "Leave it empty to use the recommended text for the chosen mode."
+msgstr "Déjela vacía para usar el texto recomendado del modo elegido."
+
+#: includes/class-roki-gateway.php:164
+msgid "Options"
+msgstr "Opciones"
+
+#: includes/class-roki-gateway.php:168
+msgid "Customer pays the fee"
+msgstr "Comisión al cliente"
+
+#: includes/class-roki-gateway.php:170
+msgid "Have the customer cover the processing fee"
+msgstr "Que el cliente cubra la comisión de procesamiento"
+
+#: includes/class-roki-gateway.php:171
+msgid "Only with the ROKI checkout: ROKI recalculates the total so that your store keeps the order amount, and the customer sees a higher total on the ROKI page than in your cart. With the card fields in your store the fee is not passed on: the order total is charged."
+msgstr "Solo con el checkout de ROKI: ROKI recalcula el total para que a su tienda le quede el monto de la orden, y el cliente ve en la página de ROKI un total mayor que el de su carrito. Con los campos de tarjeta en su tienda no se traslada la comisión: se cobra el total de la orden."
+
+#: includes/class-roki-gateway.php:175
+msgid "Minutes until the payment link expires"
+msgstr "Minutos hasta que vence el enlace"
+
+#: includes/class-roki-gateway.php:179
+msgid "Between 5 minutes and 7 days. After that the link stops working and the order is cancelled automatically."
+msgstr "Entre 5 minutos y 7 días. Pasado ese tiempo el enlace deja de servir y la orden se cancela sola."
+
+#: includes/class-roki-gateway.php:182
+msgid "Logging"
+msgstr "Registro"
+
+#: includes/class-roki-gateway.php:184
+msgid "Keep a technical log"
+msgstr "Guardar un registro técnico"
+
+#: includes/class-roki-gateway.php:185
+msgid "In WooCommerce > Status > Logs. It never stores keys or card data."
+msgstr "En WooCommerce > Estado > Registros. Nunca guarda llaves ni datos de tarjeta."
+
+#: includes/class-roki-gateway.php:203
+msgid "The sandbox secret key"
+msgstr "La llave secreta de sandbox"
+
+#: includes/class-roki-gateway.php:209
+msgid "The production secret key"
+msgstr "La llave secreta de producción"
+
+#: includes/class-roki-gateway.php:215
+msgid "The sandbox publishable key"
+msgstr "La llave publicable de sandbox"
+
+#: includes/class-roki-gateway.php:221
+msgid "The production publishable key"
+msgstr "La llave publicable de producción"
+
+#. translators: 1: field name, for example "The sandbox secret key", 2: expected prefix, for example sk_test_
+#: includes/class-roki-gateway.php:244
+#, php-format
+msgid "%1$s must start with %2$s. That change was not saved: check that you pasted it into the right field."
+msgstr "%1$s tiene que empezar con %2$s. No se guardó ese cambio: revise que la copió en el campo correcto."
+
+#: includes/class-roki-gateway.php:292
+msgid "Pay with a credit or debit card without leaving the store. Your card details are protected by ROKI."
+msgstr "Pague con tarjeta de crédito o débito sin salir de la tienda. Los datos de su tarjeta los protege ROKI."
+
+#: includes/class-roki-gateway.php:293
+msgid "When you place the order we take you to the secure ROKI page to pay with a credit or debit card, and then you come back to the store."
+msgstr "Al confirmar el pedido lo llevamos a la página segura de ROKI para pagar con tarjeta de crédito o débito, y después vuelve a la tienda."
+
+#: includes/class-roki-gateway.php:369
+msgid "The publishable key (pk_) for the chosen environment is missing, so payments go through the ROKI checkout."
+msgstr "Falta la llave publicable (pk_) del entorno elegido, así que se cobra con el checkout de ROKI."
+
+#: includes/class-roki-gateway.php:372
+msgid "Your store is not served over HTTPS. ROKI requires HTTPS return addresses, so payments go through the ROKI checkout until you install a certificate."
+msgstr "Su tienda no se sirve por HTTPS. ROKI exige que las direcciones de retorno sean HTTPS, así que se cobra con el checkout de ROKI hasta que instale un certificado."
+
+#: includes/class-roki-gateway.php:478
+msgid "Enter the card number, expiry date and security code."
+msgstr "Complete el número, la fecha de vencimiento y el código de seguridad de la tarjeta."
+
+#: includes/class-roki-gateway.php:479 includes/class-roki-gateway.php:800
+msgid "The bank declined the card. No charge was made. Try another card or contact your bank."
+msgstr "El banco rechazó la tarjeta. No se hizo ningún cobro. Pruebe con otra tarjeta o comuníquese con su banco."
+
+#: includes/class-roki-gateway.php:480
+msgid "We could not process the card. No charge was made. Please try again in a few seconds."
+msgstr "No pudimos procesar la tarjeta. No se hizo ningún cobro. Inténtelo de nuevo en unos segundos."
+
+#: includes/class-roki-gateway.php:481
+msgid "Loading the secure card form..."
+msgstr "Cargando el formulario seguro de tarjeta..."
+
+#: includes/class-roki-gateway.php:482
+msgid "The card form could not be loaded. Reload the page or choose another payment method."
+msgstr "No se pudo cargar el formulario de tarjeta. Recargue la página o elija otro método de pago."
+
+#. translators: %s: order currency code, for example USD
+#: includes/class-roki-gateway.php:505
+#, php-format
+msgid "ROKI card payments are not available for orders in %s. Please choose another payment method."
+msgstr "El pago con tarjeta de ROKI no está disponible para pedidos en %s. Elija otro método de pago."
+
+#. translators: %s: order number
+#: includes/class-roki-gateway.php:531
+#, php-format
+msgid "Order %s"
+msgstr "Orden %s"
+
+#: includes/class-roki-gateway.php:594
+msgid "ROKI payment link created. Waiting for confirmation."
+msgstr "Enlace de pago de ROKI creado. Esperando la confirmación."
+
+#. translators: %s: error message returned by ROKI
+#: includes/class-roki-gateway.php:610
+#, php-format
+msgid "ROKI did not create the payment link: %s"
+msgstr "ROKI no creó el enlace de pago: %s"
+
+#: includes/class-roki-gateway.php:650
+msgid "We could not reach the payment processor. No charge was made. Please try again in a few seconds."
+msgstr "No pudimos comunicarnos con el procesador de pagos. No se hizo ningún cobro. Inténtelo de nuevo en unos segundos."
+
+#: includes/class-roki-gateway.php:653
+msgid "Card payment is not available right now. No charge was made. Please choose another payment method or let the store know."
+msgstr "El pago con tarjeta no está disponible en este momento. No se hizo ningún cobro. Elija otro método de pago o avísele a la tienda."
+
+#: includes/class-roki-gateway.php:655
+msgid "We could not start the card payment. No charge was made. Please try again or choose another payment method."
+msgstr "No pudimos iniciar el pago con tarjeta. No se hizo ningún cobro. Inténtelo de nuevo o elija otro método de pago."
+
+#: includes/class-roki-gateway.php:695
+msgid "We did not receive the card details. Please enter them again. No charge was made."
+msgstr "No recibimos los datos de la tarjeta. Vuelva a completarlos. No se hizo ningún cobro."
+
+#: includes/class-roki-gateway.php:728
+msgid "ROKI did not answer in time while confirming the card. Waiting for the webhook or reconciliation."
+msgstr "ROKI no respondió a tiempo al confirmar la tarjeta. Esperando el webhook o la conciliación."
+
+#: includes/class-roki-gateway.php:763
+msgid "embedded card fields confirmation"
+msgstr "confirmación de los campos embebidos"
+
+#: includes/class-roki-gateway.php:772
+msgid "The bank is authenticating the payment. Waiting for confirmation."
+msgstr "El banco está autenticando el pago. Esperando la confirmación."
+
+#: includes/class-roki-gateway.php:776
+msgid "The bank asked to authenticate the card. The customer was sent to complete it."
+msgstr "El banco pidió autenticar la tarjeta. Se envió al cliente a completarla."
+
+#. translators: 1: ISO response code from the processor, 2: error code
+#: includes/class-roki-gateway.php:796
+#, php-format
+msgid "ROKI declined the card (ISO %1$s, code %2$s)."
+msgstr "ROKI rechazó la tarjeta (ISO %1$s, código %2$s)."
+
+#. translators: %d: HTTP status code returned by ROKI
+#: includes/class-roki-gateway.php:810
+#, php-format
+msgid "ROKI returned a response this plugin does not recognize (HTTP %d)."
+msgstr "ROKI devolvió una respuesta que este plugin no reconoce (HTTP %d)."
+
+#: includes/class-roki-gateway.php:813
+msgid "We could not process the card. No charge was made. Please try again or choose another payment method."
+msgstr "No pudimos procesar la tarjeta. No se hizo ningún cobro. Inténtelo de nuevo o elija otro método de pago."
+
+#: includes/class-roki-gateway.php:823
+msgid "Taking you to the secure ROKI payment page..."
+msgstr "Lo estamos llevando a la página segura de pago de ROKI..."
+
+#: includes/class-roki-gateway.php:848
+msgid "check when the customer returned from checkout"
+msgstr "consulta al volver del checkout"
+
+#: includes/class-roki-gateway.php:851
+msgid "Your card payment was approved. We have emailed you the confirmation."
+msgstr "Su pago con tarjeta fue aprobado. Le enviamos la confirmación por correo."
+
+#: includes/class-roki-gateway.php:869
+msgid "The payment was not completed."
+msgstr "El pago no se completó."
+
+#: includes/class-roki-gateway.php:870
+msgid "Your card was not charged."
+msgstr "No se hizo ningún cobro a su tarjeta."
+
+#: includes/class-roki-gateway.php:873
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+#: includes/class-roki-gateway.php:879
+msgid "We are confirming your payment with the bank."
+msgstr "Estamos confirmando su pago con el banco."
+
+#: includes/class-roki-gateway.php:880
+msgid "It usually takes less than a minute. Once it is confirmed we will email you and the order will show as paid; there is no need to pay again."
+msgstr "Suele tardar menos de un minuto. Cuando se confirme le enviamos un correo y el pedido aparece como pagado; no hace falta que pague de nuevo."
+
+#: includes/class-roki-gateway.php:882
+msgid "If you cancelled the payment or the card was declined, you can try again:"
+msgstr "Si canceló el pago o la tarjeta fue rechazada, puede intentarlo otra vez:"
+
+#: includes/class-roki-gateway.php:884
+msgid "Pay for this order"
+msgstr "Pagar este pedido"
+
+#: includes/class-roki-gateway.php:907
+msgid "The order does not exist."
+msgstr "No existe la orden."
+
+#: includes/class-roki-gateway.php:914
+msgid "This order has no ROKI transaction. Only payments that have been credited can be reversed."
+msgstr "Esta orden no tiene transacción de ROKI. Solo se pueden revertir pagos ya acreditados."
+
+#: includes/class-roki-gateway.php:922
+msgid "Refund from WooCommerce"
+msgstr "Reembolso desde WooCommerce"
+
+#: includes/class-roki-gateway.php:928
+msgid "Transaction voided in ROKI. A void does not appear on the customer's statement."
+msgstr "Transacción anulada en ROKI. La anulación no aparece en el estado de cuenta del cliente."
+
+#: includes/class-roki-order-panel.php:60
+msgid "Transaction"
+msgstr "Transacción"
+
+#: includes/class-roki-order-panel.php:64
+msgid "Payment"
+msgstr "Pago"
+
+#: includes/class-roki-order-panel.php:68
+msgid "Reference"
+msgstr "Referencia"
+
+#: includes/class-roki-order-panel.php:74
+msgid "sandbox (no real money moved)"
+msgstr "sandbox (no se movió dinero real)"
+
+#: includes/class-roki-order-panel.php:80
+msgid "Voids, refunds and receipts use the transaction identifier, never the payment one."
+msgstr "La anulación, el reembolso y el recibo se piden con el identificador de transacción, nunca con el de pago."
+
+#: includes/class-roki-reconciler.php:125 includes/class-roki-reconciler.php:136
+msgid "reconciliation"
+msgstr "conciliación"
+
+#: includes/class-roki-reconciler.php:128
+msgid "ROKI reports the payment as expired."
+msgstr "ROKI reporta el pago como vencido."
+
+#: includes/class-roki-reconciler.php:140
+msgid "ROKI reports the transaction as reversed."
+msgstr "ROKI reporta la transacción revertida."
+
+#: includes/class-roki-refunds.php:21
+msgid "Check refund status in ROKI"
+msgstr "Consultar estado del reembolso en ROKI"
+
+#: includes/class-roki-refunds.php:30
+msgid "ROKI did not return the request ID. Check its status before sending it again."
+msgstr "ROKI no devolvió el ID de la solicitud. Consulte su estado antes de volver a enviarla."
+
+#: includes/class-roki-refunds.php:35
+msgid "Refund request sent to ROKI (pending approval)"
+msgstr "Solicitud de reembolso enviada a ROKI (pendiente de aprobación)"
+
+#. translators: 1: "Refund request sent to ROKI (pending approval)", 2: ROKI request number
+#: includes/class-roki-refunds.php:39
+#, php-format
+msgid "%1$s. Request #%2$d. The refund will be recorded when ROKI applies it."
+msgstr "%1$s. Solicitud #%2$d. El reembolso se registrará cuando ROKI lo aplique."
+
+#: includes/class-roki-refunds.php:53
+msgid "Update the ROKI plugins to check refund requests."
+msgstr "Actualice los plugins de ROKI para consultar solicitudes de reembolso."
+
+#: includes/class-roki-refunds.php:58
+msgid "ROKI returned an invalid list of requests."
+msgstr "ROKI devolvió una lista de solicitudes inválida."
+
+#. translators: %s: error detail
+#: includes/class-roki-refunds.php:76
+#, php-format
+msgid "The refund could not be checked in ROKI. %s"
+msgstr "No se pudo consultar el reembolso en ROKI. %s"
+
+#: includes/class-roki-refunds.php:86
+msgid "Request without the identifier of the order transaction."
+msgstr "Solicitud sin identificación de la transacción de la orden."
+
+#: includes/class-roki-refunds.php:91
+msgid "The amount applied by ROKI is missing."
+msgstr "Falta el importe aplicado por ROKI."
+
+#: includes/class-roki-refunds.php:102 includes/class-roki-refunds.php:132
+msgid "Refund confirmed by ROKI."
+msgstr "Reembolso confirmado por ROKI."
+
+#. translators: %d: ROKI refund request number
+#: includes/class-roki-refunds.php:113
+#, php-format
+msgid "ROKI refund request #%d applied."
+msgstr "Solicitud de reembolso de ROKI #%d aplicada."
+
+#. translators: 1: ROKI refund request number, 2: rejection reason
+#: includes/class-roki-refunds.php:122
+#, php-format
+msgid "ROKI rejected refund request #%1$d. Reason: %2$s"
+msgstr "ROKI rechazó la solicitud de reembolso #%1$d. Motivo: %2$s"
+
+#. translators: %s: comma-separated list of request numbers, for example #12, #15
+#: includes/class-roki-refunds.php:135
+#, php-format
+msgid "Requests pending approval in ROKI: %s."
+msgstr "Solicitudes pendientes de aprobación en ROKI: %s."
+
+#: includes/class-roki-refunds.php:137
+msgid "ROKI found no refund requests for this transaction."
+msgstr "ROKI no encontró solicitudes de reembolso para esta transacción."
+
+#: includes/class-roki-refunds.php:145
+msgid "The refund event has no valid ID or cumulative amount."
+msgstr "El evento de reembolso no tiene un ID o un importe acumulado válido."
+
+#: includes/class-roki-refunds.php:153
+msgid "Refund applied in ROKI."
+msgstr "Reembolso aplicado en ROKI."
+
+#: includes/class-roki-refunds.php:208
+msgid "Another refund update is in progress. Please check again."
+msgstr "Hay otra actualización de reembolso en curso. Vuelva a intentar la consulta."
+
+#: includes/class-roki-webhook.php:198
+msgid "webhook"
+msgstr "webhook"
+
+#: includes/class-roki-webhook.php:204
+msgid "ROKI reported that the payment failed."
+msgstr "ROKI informó que el pago falló."
+
+#: includes/class-roki-webhook.php:211
+msgid "The ROKI payment link expired."
+msgstr "El enlace de pago de ROKI venció."
+
+#: includes/class-roki-webhook.php:216
+msgid "The transaction was voided in ROKI."
+msgstr "La transacción fue anulada en ROKI."
+
+#: includes/class-roki-webhook.php:218
+msgid "Voided in ROKI."
+msgstr "Anulada en ROKI."
+
+#. translators: %s: ROKI event type, kept in English as ROKI sends it
+#: includes/class-roki-webhook.php:225
+#, php-format
+msgid "ROKI event with no specific handling: %s"
+msgstr "Evento de ROKI sin manejo específico: %s"
+
+#. translators: 1: amount charged by ROKI, 2: order total
+#: includes/class-roki-webhook.php:274
+#, php-format
+msgid "ROKI charged %1$s for an order of %2$s. The difference is the fee passed on to the customer."
+msgstr "ROKI cobró %1$s por una orden de %2$s. La diferencia es la comisión trasladada al cliente."
+
+#. translators: %s: where the confirmation came from, for example "webhook" or "reconciliation"
+#: includes/class-roki-webhook.php:283
+#, php-format
+msgid "Payment confirmed by ROKI (%s)."
+msgstr "Pago confirmado por ROKI (%s)."
+
+#. translators: 1: currency of the ROKI payment, 2: order currency
+#: includes/class-roki-webhook.php:310
+#, php-format
+msgid "ROKI confirmed a payment in %1$s, but the order is in %2$s. It was not marked as paid: check the charge in the ROKI portal."
+msgstr "ROKI confirmó un pago en %1$s, pero la orden está en %2$s. No se marcó pagada: revise el cobro en el portal de ROKI."
+
+#. translators: 1: amount paid in ROKI, 2: order total
+#: includes/class-roki-webhook.php:333
+#, php-format
+msgid "ROKI confirmed a payment of %1$s, but the order totals %2$s (the cart probably changed after the payment link was created). It was not marked as paid: charge the difference or refund the payment from the ROKI portal."
+msgstr "ROKI confirmó un pago de %1$s, pero la orden suma %2$s (probablemente el carrito cambió después de crear el enlace de pago). No se marcó pagada: cobre la diferencia o reembolse el pago desde el portal de ROKI."
+
+#. translators: 1: client version already loaded, 2: minimum version this plugin needs
+#: roki-connect-for-woocommerce.php:115
+#, php-format
+msgid "Another ROKI plugin loaded version %1$s of the ROKI client, and this plugin needs %2$s or later. Update both ROKI plugins to their latest version."
+msgstr "Otro plugin de ROKI cargó la versión %1$s del cliente de ROKI y este plugin necesita la %2$s o superior. Actualice los dos plugins de ROKI a su última versión."
+
+#: roki-connect-for-woocommerce.php:140
+msgid "WooCommerce must be installed and active."
+msgstr "WooCommerce tiene que estar instalado y activo."
+
+#: roki-connect-for-woocommerce.php:210
+msgid "ROKI Connect is installed."
+msgstr "ROKI Connect está instalado."
+
+#: roki-connect-for-woocommerce.php:211
+msgid "Connect it to your ROKI account to start accepting cards. It takes three steps: paste your key, register the payment notifications and enable it."
+msgstr "Falta conectarlo con su cuenta de ROKI para empezar a cobrar con tarjeta. Son tres pasos: pegar la llave, registrar el aviso de pagos y activar."
+
+#: roki-connect-for-woocommerce.php:213
+msgid "Connect with ROKI"
+msgstr "Conectar con ROKI"
+
+#: roki-connect-for-woocommerce.php:237
+msgid "Settings"
+msgstr "Configurar"
+
+#: roki-connect-for-woocommerce.php:253
+msgid "Every 5 minutes (ROKI)"
+msgstr "Cada 5 minutos (ROKI)"

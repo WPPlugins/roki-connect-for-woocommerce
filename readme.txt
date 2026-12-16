@@ -4,7 +4,7 @@ Tags: payment gateway, credit card, payments, checkout, honduras
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Accept credit and debit cards in Honduran lempira with ROKI Connect, using the h
 
 ROKI Connect lets your WooCommerce store accept credit and debit cards in Honduran lempira (HNL).
 
-The plugin interface is in Spanish. The settings labels, the admin notices and the texts your customers read are written for Honduran merchants and are not translated. Only this readme is in English, because the plugin directory requires it.
+The plugin is written in English and ships with a complete Spanish translation (Spain, Mexico, Colombia, Argentina, Chile, Peru, Venezuela and the rest of Latin America). A store whose site language is Spanish sees the settings, the notices, the checkout messages and the order notes in Spanish, and so do its customers.
 
 **Two ways to charge, and you pick**
 
@@ -51,19 +51,19 @@ Built in Honduras by Danilo Antúnez.
 
 1. Upload the plugin folder to `/wp-content/plugins/`, or install it from **Plugins > Add New**.
 2. Activate it from the **Plugins** menu.
-3. Press `Conectar con ROKI` in the notice that appears, or go to **WooCommerce > Settings > Payments > ROKI Connect**. The screen is split into four steps.
-4. `Paso 1`: paste your secret key. It starts with `sk_test_` for testing and with `sk_live_` to charge for real. You will find it in the API integration tab of the ROKI portal. A key pasted in the wrong field is not saved, and the screen tells you why.
-5. `Paso 2`: copy the webhook address shown on that screen, register it in the ROKI portal, and paste back the signing secret it gives you.
-6. `Paso 3`: tick `Activar` and choose how you want to charge in `Cómo cobra`: `Checkout de ROKI (el cliente sale de tu tienda)` sends the customer out to ROKI, and `Campos de tarjeta en tu tienda` draws the card fields inside your own checkout. For the second one you also need the publishable key (`pk_test_` or `pk_live_`) and your store must be served over HTTPS.
-7. `Paso 4`: save, then press the `Ejecutar diagnostico` button. If every check comes out green, you can start charging.
+3. Press **Connect with ROKI** in the notice that appears, or go to **WooCommerce > Settings > Payments > ROKI Connect**. The screen is split into four steps.
+4. **Step 1**: paste your secret key. It starts with `sk_test_` for testing and with `sk_live_` to charge for real. You will find it in the API integration tab of the ROKI portal. A key pasted in the wrong field is not saved, and the screen tells you why.
+5. **Step 2**: copy the webhook address shown on that screen, register it in the ROKI portal, and paste back the signing secret it gives you.
+6. **Step 3**: tick **Enable** and choose how you want to charge in **How to charge**: **ROKI checkout (the customer leaves your store)** sends the customer out to ROKI, and **Card fields in your store** draws the card fields inside your own checkout. For the second one you also need the publishable key (`pk_test_` or `pk_live_`) and your store must be served over HTTPS.
+7. **Step 4**: save, then press the **Run diagnostics** button. If every check comes out green, you can start charging.
 
 The store currency must be Honduran lempira (HNL). With any other currency the payment method is not offered at checkout, so an order in another currency can never be charged as if it were in lempiras.
 
 == Frequently Asked Questions ==
 
-= Is the plugin interface in English? =
+= Which languages does the plugin come in? =
 
-No. The settings, the notices and the customer-facing texts are in Spanish, because ROKI Connect is a Honduran payment gateway and its merchants read Spanish. Only this readme is in English, as the plugin directory requires. That is why the steps above quote the on-screen labels in Spanish: they are what you will actually see.
+English, plus a complete Spanish translation in every Spanish variant WordPress offers. The plugin follows your site language: with Spanish selected in **Settings > General**, the screens, the checkout messages and the order notes are in Spanish, and translations approved on translate.wordpress.org are used first when they exist. Any other Spanish variant, such as Honduras, falls back to the Spanish translation instead of English.
 
 = Do I need HTTPS? =
 
@@ -75,7 +75,7 @@ Nothing serious. Every five minutes the plugin looks at the orders that are stil
 
 = Can I refund from WooCommerce? =
 
-Yes. An eligible full void is immediate. For a refund, ROKI returns HTTP 202 with a `refund_request`. The order note shows the request ID. The pending notice means the request was submitted; do not submit it again. WooCommerce records the applied amount after the signed refund webhook arrives. In the order's actions, select **Consultar estado del reembolso en ROKI** to check `GET /payments/{transaction_id}/refund-requests` and recover a missed notification. A rejection adds an order note with the reason.
+Yes. An eligible full void is immediate. For a refund, ROKI returns HTTP 202 with a `refund_request`. The order note shows the request ID. The pending notice means the request was submitted; do not submit it again. WooCommerce records the applied amount after the signed refund webhook arrives. In the order's actions, select **Check refund status in ROKI** to check `GET /payments/{transaction_id}/refund-requests` and recover a missed notification. A rejection adds an order note with the reason.
 
 = Which currency does it charge in? =
 
@@ -147,6 +147,16 @@ reaches your page or your server - only the token does, and your server exchange
 4. A paid order, showing its ROKI transaction identifier.
 
 == Changelog ==
+
+= 1.2.1 =
+* EN: The source texts are now in English, as WordPress.org requires, so the plugin can be translated on translate.wordpress.org. Before, the source was Spanish and the directory reported it as never translated.
+* EN: Complete Spanish translation included in `languages/` (.po and .mo) for es_ES, es_MX, es_CO, es_AR, es_CL, es_PE, es_VE, es_CR, es_GT, es_UY, es_EC, es_DO and es_PR, written with accents and in the formal "usted" form. Any other Spanish variant falls back to it. A store in Spanish keeps seeing everything in Spanish: settings, notices, checkout messages and order notes.
+* EN: The diagnostics results and the origin of each payment confirmation in the order notes are now translatable too; they used to be fixed Spanish text.
+* EN: Default title and description saved by 1.2.0 are recognised as defaults, so they follow the site language.
+* EN: `Domain Path: /languages` header and `load_plugin_textdomain()`; the translation template is `languages/roki-connect-for-woocommerce.pot`.
+* ES: Los textos fuente pasan a inglés, como exige WordPress.org, para que el plugin se pueda traducir en translate.wordpress.org.
+* ES: Traducción completa al español incluida en `languages/` (.po y .mo) para es_ES, es_MX, es_CO, es_AR, es_CL, es_PE, es_VE, es_CR, es_GT, es_UY, es_EC, es_DO y es_PR, con tildes y de usted. Cualquier otra variante de español usa esa misma traducción. Una tienda en español sigue viendo todo en español: ajustes, avisos, mensajes del checkout y notas de la orden.
+* ES: Los resultados del diagnóstico y el origen de cada confirmación de pago en las notas de la orden ahora también se traducen.
 
 = 1.2.0 =
 * ES: Una orden ya no se marca pagada si ROKI cobró menos que su total (enlace viejo pagado después de cambiar el carrito) o en otra moneda: queda en espera con una nota que explica la diferencia.
@@ -246,6 +256,9 @@ reaches your page or your server - only the token does, and your server exchange
 * Automatic reconciliation every five minutes.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+The plugin source is now English and it ships with a complete Spanish translation: a store in Spanish keeps seeing everything in Spanish. Your settings are kept.
 
 = 1.2.0 =
 Security and reliability update: underpaid or wrong-currency payments no longer mark an order as paid, and the embedded card fields work again for stores still on 1.1.7. Your settings are kept.

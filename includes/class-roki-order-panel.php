@@ -57,28 +57,27 @@ class Roki_Order_Panel
         echo '<p style="margin:0;line-height:1.9">';
 
         if ($transaccion !== '') {
-            /* translators: %s is the transaction UUID returned by ROKI. */
-            echo '<strong>' . esc_html__('Transaccion', 'roki-connect-for-woocommerce') . ':</strong> '
+            echo '<strong>' . esc_html__('Transaction', 'roki-connect-for-woocommerce') . ':</strong> '
                 . '<code>' . esc_html($transaccion) . '</code><br>';
         }
         if ($pago !== '') {
-            echo '<strong>' . esc_html__('Pago', 'roki-connect-for-woocommerce') . ':</strong> '
+            echo '<strong>' . esc_html__('Payment', 'roki-connect-for-woocommerce') . ':</strong> '
                 . '<code>' . esc_html($pago) . '</code><br>';
         }
         if ($referencia !== '') {
-            echo '<strong>' . esc_html__('Referencia', 'roki-connect-for-woocommerce') . ':</strong> '
+            echo '<strong>' . esc_html__('Reference', 'roki-connect-for-woocommerce') . ':</strong> '
                 . '<code>' . esc_html($referencia) . '</code><br>';
         }
         if ($entorno !== '') {
-            echo '<strong>' . esc_html__('Entorno', 'roki-connect-for-woocommerce') . ':</strong> '
+            echo '<strong>' . esc_html__('Environment', 'roki-connect-for-woocommerce') . ':</strong> '
                 . esc_html($entorno === 'sandbox'
-                    ? __('sandbox (no se movio dinero real)', 'roki-connect-for-woocommerce')
-                    : __('produccion', 'roki-connect-for-woocommerce'));
+                    ? __('sandbox (no real money moved)', 'roki-connect-for-woocommerce')
+                    : __('production', 'roki-connect-for-woocommerce'));
         }
 
         echo '</p>';
         echo '<p style="margin:6px 0 0;color:#646970;font-size:12px">'
-            . esc_html__('La anulacion, el reembolso y el recibo se piden con el identificador de transaccion, nunca con el de pago.', 'roki-connect-for-woocommerce')
+            . esc_html__('Voids, refunds and receipts use the transaction identifier, never the payment one.', 'roki-connect-for-woocommerce')
             . '</p>';
         echo '</div>';
     }

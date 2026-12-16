@@ -122,10 +122,10 @@ class Roki_Reconciler
                 $estado = (string) ($pago['status'] ?? '');
 
                 if ($estado === 'paid') {
-                    Roki_Webhook::marcar_pagada($orden, $pago, __('conciliacion', 'roki-connect-for-woocommerce'));
+                    Roki_Webhook::marcar_pagada($orden, $pago, __('reconciliation', 'roki-connect-for-woocommerce'));
                     $resueltas++;
                 } elseif (in_array($estado, ['expired', 'cancelled'], true)) {
-                    $orden->update_status('cancelled', __('ROKI reporta el pago como vencido.', 'roki-connect-for-woocommerce'));
+                    $orden->update_status('cancelled', __('ROKI reports the payment as expired.', 'roki-connect-for-woocommerce'));
                     $resueltas++;
                 } elseif (in_array($estado, ['refunded', 'partially_refunded'], true)) {
                     // Si se perdió el aviso de cobro, la orden aún no tiene UUID. La consulta
@@ -133,22 +133,22 @@ class Roki_Reconciler
                     $uuid = (string) ($pago['transaction_id'] ?? '');
                     $guardado = (string) $orden->get_meta('_roki_transaction_id');
                     if ($uuid !== '' && ($guardado === '' || $guardado === $uuid)) {
-                        Roki_Webhook::marcar_pagada($orden, $pago, __('conciliacion', 'roki-connect-for-woocommerce'));
+                        Roki_Webhook::marcar_pagada($orden, $pago, __('reconciliation', 'roki-connect-for-woocommerce'));
                         Roki_Refunds::consultar($orden);
                     }
                 } elseif ($estado === 'voided') {
-                    $orden->update_status('refunded', __('ROKI reporta la transaccion revertida.', 'roki-connect-for-woocommerce'));
+                    $orden->update_status('refunded', __('ROKI reports the transaction as reversed.', 'roki-connect-for-woocommerce'));
                     $resueltas++;
                 }
             } catch (RokiException $e) {
-                Roki_Logger::log('conciliacion: no se pudo consultar', [
+                Roki_Logger::log('reconciliation: status check failed', [
                     'order' => $orden->get_id(), 'error' => $e->getMessage(),
                 ]);
             }
         }
 
         if ($revisadas) {
-            Roki_Logger::log('conciliacion', ['revisadas' => $revisadas, 'resueltas' => $resueltas]);
+            Roki_Logger::log('reconciliation', ['revisadas' => $revisadas, 'resueltas' => $resueltas]);
         }
     }
 }

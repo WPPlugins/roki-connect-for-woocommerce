@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       ROKI Connect for WooCommerce
  * Plugin URI:        https://connect.roki.la/conectores/woocommerce
- * Description:       Cobra con tarjeta de crédito y débito en tu tienda WooCommerce con ROKI Connect. Checkout clásico y por bloques, avisos de pago verificados, anulaciones y reembolsos desde el panel.
- * Version:           1.2.0
+ * Description:       Accept credit and debit cards in your WooCommerce store with ROKI Connect. Classic and block checkout, verified payment notifications, voids and refunds from the admin.
+ * Version:           1.2.1
  * Requires at least: 6.5
  * Requires PHP:      8.0
  * Author:            ROKI
@@ -11,17 +11,22 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       roki-connect-for-woocommerce
+ * Domain Path:       /languages
  * Requires Plugins:  woocommerce
  * WC requires at least: 8.6
  * WC tested up to:   11.4
  *
  * El nombre dice "for WooCommerce" y no "para WooCommerce" porque wordpress.org solo tolera una
  * marca ajena dentro del nombre en los patrones "for X", "with X", "using X" o "and X". Con
- * "para WooCommerce" Plugin Check devuelve trademarked_term y el envio se rechaza. Es lo unico
- * que cambia del nombre: los rotulos de las pantallas siguen en espanol, palabra por palabra.
+ * "para WooCommerce" Plugin Check devuelve trademarked_term y el envio se rechaza.
  *
  * El Text Domain tiene que ser el slug de la carpeta, que es lo que wordpress.org usa para servir
  * las traducciones. Con 'roki-connect' a secas el directorio nunca habria entregado ni una.
+ *
+ * Desde 1.2.1 los textos FUENTE estan en ingles, como exige wordpress.org (con la fuente en espanol
+ * translate.wordpress.org nunca pudo traducirlo). El espanol viaja en languages/ (.po y .mo de cada
+ * variante) y lo genera distribucion/woocommerce/traducciones.php desde textos-es.php: una tienda
+ * en espanol ve exactamente lo de antes, ahora con tildes y de usted.
  *
  * Este plugin lleva adentro un cliente del API generado desde la especificacion OpenAPI de ROKI
  * (vendor/RokiConnect.php). No se edita a mano: se regenera cuando el contrato cambia. Esa es la
@@ -34,10 +39,48 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('ROKI_CONNECT_VERSION', '1.2.0');
+define('ROKI_CONNECT_VERSION', '1.2.1');
 define('ROKI_CONNECT_FILE', __FILE__);
 define('ROKI_CONNECT_PATH', plugin_dir_path(__FILE__));
 define('ROKI_CONNECT_URL', plugin_dir_url(__FILE__));
+
+/**
+ * Las traducciones que viajan dentro del plugin (languages/).
+ *
+ * Si wordpress.org ya entrego un paquete de idioma (wp-content/languages/plugins/), WordPress usa
+ * ese primero; el de languages/ queda de respaldo para que una tienda en espanol se vea en espanol
+ * desde el primer dia, sin esperar a que translate.wordpress.org apruebe nada.
+ */
+function roki_connect_cargar_traducciones(): void
+{
+    load_plugin_textdomain('roki-connect-for-woocommerce', false, dirname(plugin_basename(ROKI_CONNECT_FILE)) . '/languages');
+    roki_connect_espanol_de_respaldo();
+}
+
+/**
+ * Una variante de espanol sin archivo propio usa el de es_ES en vez de quedar en ingles.
+ *
+ * Se incluyen todas las variantes de espanol que WordPress ofrece, pero un sitio puede declarar otra
+ * (es_HN no existe en WordPress y es justo la de Honduras) y wordpress.org puede sumar variantes.
+ */
+function roki_connect_espanol_de_respaldo(): void
+{
+    $dominio = 'roki-connect-for-woocommerce';
+    $locale  = (string) apply_filters('plugin_locale', determine_locale(), $dominio);
+    if ($locale !== 'es' && !str_starts_with($locale, 'es_')) {
+        return;
+    }
+    foreach ([ROKI_CONNECT_PATH . 'languages/', WP_LANG_DIR . '/plugins/'] as $carpeta) {
+        if (is_readable($carpeta . $dominio . '-' . $locale . '.mo') || is_readable($carpeta . $dominio . '-' . $locale . '.l10n.php')) {
+            return;
+        }
+    }
+    load_textdomain($dominio, ROKI_CONNECT_PATH . 'languages/' . $dominio . '-es_ES.mo', $locale);
+}
+
+add_action('init', 'roki_connect_cargar_traducciones', 0);
+/* Los correos de WooCommerce cambian de idioma con switch_to_locale(): el respaldo se repite. */
+add_action('change_locale', 'roki_connect_espanol_de_respaldo');
 
 /** La version del cliente PHP que este plugin necesita para funcionar bien. */
 define('ROKI_CONNECT_SDK_MINIMO', '2.0.0');
@@ -68,8 +111,8 @@ function roki_connect_cargar_cliente(): void
             printf(
                 '<div class="notice notice-warning"><p><strong>ROKI Connect</strong>: %s</p></div>',
                 esc_html(sprintf(
-                    /* translators: 1: version cargada, 2: version necesaria */
-                    __('otro plugin de ROKI cargo el cliente %1$s y este necesita %2$s o superior. Actualiza los dos plugins de ROKI a su ultima version.', 'roki-connect-for-woocommerce'),
+                    /* translators: 1: client version already loaded, 2: minimum version this plugin needs */
+                    __('Another ROKI plugin loaded version %1$s of the ROKI client, and this plugin needs %2$s or later. Update both ROKI plugins to their latest version.', 'roki-connect-for-woocommerce'),
                     $cargada,
                     ROKI_CONNECT_SDK_MINIMO
                 ))
@@ -94,7 +137,7 @@ add_action('plugins_loaded', static function (): void {
     if (!class_exists('WC_Payment_Gateway')) {
         add_action('admin_notices', static function (): void {
             echo '<div class="notice notice-error"><p><strong>ROKI Connect</strong>: '
-               . esc_html__('WooCommerce tiene que estar instalado y activo.', 'roki-connect-for-woocommerce')
+               . esc_html__('WooCommerce must be installed and active.', 'roki-connect-for-woocommerce')
                . '</p></div>';
         });
         return;
@@ -164,10 +207,10 @@ function roki_connect_aviso_conexion(): void
     $url = admin_url('admin.php?page=wc-settings&tab=checkout&section=roki_connect');
     printf(
         '<div class="notice notice-info"><p><strong>%1$s</strong> %2$s</p><p><a class="button button-primary" href="%3$s">%4$s</a></p></div>',
-        esc_html__('ROKI Connect está instalado.', 'roki-connect-for-woocommerce'),
-        esc_html__('Falta conectarlo con tu cuenta de ROKI para empezar a cobrar con tarjeta. Son tres pasos: pegar la llave, registrar el aviso de pagos y activar.', 'roki-connect-for-woocommerce'),
+        esc_html__('ROKI Connect is installed.', 'roki-connect-for-woocommerce'),
+        esc_html__('Connect it to your ROKI account to start accepting cards. It takes three steps: paste your key, register the payment notifications and enable it.', 'roki-connect-for-woocommerce'),
         esc_url($url),
-        esc_html__('Conectar con ROKI', 'roki-connect-for-woocommerce')
+        esc_html__('Connect with ROKI', 'roki-connect-for-woocommerce')
     );
 }
 
@@ -191,7 +234,7 @@ add_action('woocommerce_blocks_loaded', static function (): void {
 /** Enlace directo a la configuracion desde la lista de plugins. */
 add_filter('plugin_action_links_' . plugin_basename(__FILE__), static function (array $links): array {
     $url = admin_url('admin.php?page=wc-settings&tab=checkout&section=roki_connect');
-    array_unshift($links, '<a href="' . esc_url($url) . '">' . esc_html__('Configurar', 'roki-connect-for-woocommerce') . '</a>');
+    array_unshift($links, '<a href="' . esc_url($url) . '">' . esc_html__('Settings', 'roki-connect-for-woocommerce') . '</a>');
     return $links;
 });
 
@@ -207,6 +250,6 @@ register_deactivation_hook(__FILE__, static function (): void {
 
 /** WordPress no trae un intervalo de cinco minutos. */
 add_filter('cron_schedules', static function (array $s): array {
-    $s['roki_five_minutes'] = ['interval' => 300, 'display' => __('Cada 5 minutos (ROKI)', 'roki-connect-for-woocommerce')];
+    $s['roki_five_minutes'] = ['interval' => 300, 'display' => __('Every 5 minutes (ROKI)', 'roki-connect-for-woocommerce')];
     return $s;
 });

@@ -18,7 +18,7 @@ class Roki_Refunds
     public static function acciones(array $acciones, ?WC_Order $orden = null): array
     {
         if ($orden && $orden->get_payment_method() === 'roki_connect' && $orden->get_meta('_roki_transaction_id')) {
-            $acciones['roki_consultar_reembolso'] = __('Consultar estado del reembolso en ROKI', 'roki-connect-for-woocommerce');
+            $acciones['roki_consultar_reembolso'] = __('Check refund status in ROKI', 'roki-connect-for-woocommerce');
         }
         return $acciones;
     }
@@ -27,16 +27,16 @@ class Roki_Refunds
     {
         $id = (int) ($pago['refund_request']['id'] ?? 0);
         if ($id <= 0) {
-            return new WP_Error('roki_sin_solicitud', __('ROKI no devolvió el ID de la solicitud. Consultá su estado antes de volver a enviarla.', 'roki-connect-for-woocommerce'));
+            return new WP_Error('roki_sin_solicitud', __('ROKI did not return the request ID. Check its status before sending it again.', 'roki-connect-for-woocommerce'));
         }
 
         $orden->update_meta_data('_roki_refund_request_id', $id);
         $orden->save_meta_data();
-        $mensaje = __('Solicitud de reembolso enviada a ROKI (pendiente de aprobación)', 'roki-connect-for-woocommerce');
+        $mensaje = __('Refund request sent to ROKI (pending approval)', 'roki-connect-for-woocommerce');
         $orden->add_order_note($mensaje . ' #' . $id);
         return new WP_Error('roki_reembolso_pendiente', sprintf(
-            /* translators: 1: texto de solicitud enviada, 2: numero de la solicitud en ROKI */
-            __('%1$s. Solicitud #%2$d. El reembolso se registrará cuando ROKI lo aplique.', 'roki-connect-for-woocommerce'), $mensaje, $id
+            /* translators: 1: "Refund request sent to ROKI (pending approval)", 2: ROKI request number */
+            __('%1$s. Request #%2$d. The refund will be recorded when ROKI applies it.', 'roki-connect-for-woocommerce'), $mensaje, $id
         ));
     }
 
@@ -50,12 +50,12 @@ class Roki_Refunds
             $gateway = WC()->payment_gateways()->payment_gateways()['roki_connect'] ?? null;
             $cliente = $gateway ? $gateway->client() : null;
             if (!$cliente || !method_exists($cliente, 'listRefundRequests')) {
-                throw new RuntimeException(esc_html__('Actualizá los plugins ROKI para consultar solicitudes de reembolso.', 'roki-connect-for-woocommerce'));
+                throw new RuntimeException(esc_html__('Update the ROKI plugins to check refund requests.', 'roki-connect-for-woocommerce'));
             }
 
             $lista = $cliente->listRefundRequests($uuid);
             if (!is_array($lista['data'] ?? null)) {
-                throw new RuntimeException(esc_html__('ROKI devolvió una lista de solicitudes inválida.', 'roki-connect-for-woocommerce'));
+                throw new RuntimeException(esc_html__('ROKI returned an invalid list of requests.', 'roki-connect-for-woocommerce'));
             }
             // El listado identifica la transacción exacta. Un enlace de pago reutilizable
             // puede mostrar otra transacción y su acumulado no sirve para esta orden.
@@ -64,7 +64,7 @@ class Roki_Refunds
             } catch (RokiException $e) {
                 // La respuesta de refund-requests sigue acreditando cada importe aplicado.
                 $pago = null;
-                Roki_Logger::log('no se pudo consultar el acumulado de reembolsos', ['order' => $orden->get_id(), 'error' => $e->getMessage()]);
+                Roki_Logger::log('could not read the refunded total', ['order' => $orden->get_id(), 'error' => $e->getMessage()]);
             }
             $acumulado = null;
             if (($pago['transaction_id'] ?? '') === $uuid && is_numeric($pago['refunded_amount'] ?? null)) {
@@ -72,8 +72,8 @@ class Roki_Refunds
             }
             self::sincronizar($orden, $uuid, $lista['data'], $acumulado);
         } catch (Exception $e) {
-            /* translators: %s: detalle del error */
-            $orden->add_order_note(sprintf(__('No se pudo consultar el reembolso en ROKI. %s', 'roki-connect-for-woocommerce'), $e->getMessage()));
+            /* translators: %s: error detail */
+            $orden->add_order_note(sprintf(__('The refund could not be checked in ROKI. %s', 'roki-connect-for-woocommerce'), $e->getMessage()));
         }
     }
 
@@ -83,12 +83,12 @@ class Roki_Refunds
         $aplicadoTotal = 0;
         foreach ($solicitudes as $solicitud) {
             if (empty($solicitud['id']) || ($solicitud['transaction_identifier'] ?? '') !== $uuid) {
-                throw new RuntimeException(esc_html__('Solicitud sin identificación de la transacción de la orden.', 'roki-connect-for-woocommerce'));
+                throw new RuntimeException(esc_html__('Request without the identifier of the order transaction.', 'roki-connect-for-woocommerce'));
             }
             if (($solicitud['status'] ?? '') === 'applied') {
                 $aplicado = $solicitud['applied_amount'] ?? null;
                 if (!is_numeric($aplicado) || $aplicado <= 0) {
-                    throw new RuntimeException(esc_html__('Falta el importe aplicado por ROKI.', 'roki-connect-for-woocommerce'));
+                    throw new RuntimeException(esc_html__('The amount applied by ROKI is missing.', 'roki-connect-for-woocommerce'));
                 }
                 $aplicadoTotal += self::centavos((float) $aplicado);
             }
@@ -99,7 +99,7 @@ class Roki_Refunds
             // Diferencia correspondiente a reversos directos o anteriores a las solicitudes.
             $objetivo = max(0, $tope - $aplicadoTotal);
             if ($objetivo > 0) {
-                self::registrar($orden, $objetivo, 'balance:' . $objetivo, __('Reembolso confirmado por ROKI.', 'roki-connect-for-woocommerce'));
+                self::registrar($orden, $objetivo, 'balance:' . $objetivo, __('Refund confirmed by ROKI.', 'roki-connect-for-woocommerce'));
             }
             $pendientes = [];
             foreach (array_reverse($solicitudes) as $solicitud) {
@@ -109,8 +109,8 @@ class Roki_Refunds
                     $objetivo = min($tope, $objetivo + self::centavos((float) $solicitud['applied_amount']));
                     $clave = '_roki_refund_applied_' . $id;
                     if (!$orden->get_meta($clave) && $tope >= $aplicadoTotal) {
-                        /* translators: %d: numero de la solicitud en ROKI */
-                        $nota = sprintf(__('Solicitud de reembolso ROKI #%d aplicada.', 'roki-connect-for-woocommerce'), $id);
+                        /* translators: %d: ROKI refund request number */
+                        $nota = sprintf(__('ROKI refund request #%d applied.', 'roki-connect-for-woocommerce'), $id);
                         self::registrar($orden, $objetivo, 'request:' . $id, $nota);
                         $orden->add_order_note($nota);
                         $orden->update_meta_data($clave, 1);
@@ -118,8 +118,8 @@ class Roki_Refunds
                     }
                 } elseif ($estado === 'rejected' && !$orden->get_meta('_roki_refund_rejected_' . $id)) {
                     $orden->add_order_note(sprintf(
-                        /* translators: 1: numero de la solicitud en ROKI, 2: motivo del rechazo */
-                        __('ROKI rechazó la solicitud de reembolso #%1$d. Motivo: %2$s', 'roki-connect-for-woocommerce'),
+                        /* translators: 1: ROKI refund request number, 2: rejection reason */
+                        __('ROKI rejected refund request #%1$d. Reason: %2$s', 'roki-connect-for-woocommerce'),
                         $id, sanitize_text_field((string) ($solicitud['rejection_reason'] ?? ''))
                     ));
                     $orden->update_meta_data('_roki_refund_rejected_' . $id, 1);
@@ -129,12 +129,12 @@ class Roki_Refunds
                 }
             }
             // Un reverso directo posterior puede aumentar el saldo sin agregar una solicitud.
-            self::registrar($orden, $tope, 'balance:' . $tope, __('Reembolso confirmado por ROKI.', 'roki-connect-for-woocommerce'));
+            self::registrar($orden, $tope, 'balance:' . $tope, __('Refund confirmed by ROKI.', 'roki-connect-for-woocommerce'));
             if ($pendientes) {
-                /* translators: %s: lista de numeros de solicitud */
-                $orden->add_order_note(sprintf(__('Solicitudes pendientes de aprobación en ROKI: %s.', 'roki-connect-for-woocommerce'), implode(', ', $pendientes)));
+                /* translators: %s: comma-separated list of request numbers, for example #12, #15 */
+                $orden->add_order_note(sprintf(__('Requests pending approval in ROKI: %s.', 'roki-connect-for-woocommerce'), implode(', ', $pendientes)));
             } elseif (!$solicitudes) {
-                $orden->add_order_note(__('ROKI no encontró solicitudes de reembolso para esta transacción.', 'roki-connect-for-woocommerce'));
+                $orden->add_order_note(__('ROKI found no refund requests for this transaction.', 'roki-connect-for-woocommerce'));
             }
         });
     }
@@ -142,7 +142,7 @@ class Roki_Refunds
     public static function evento(WC_Order $orden, array $pago, string $evento): void
     {
         if (!$evento || !is_numeric($pago['refunded_amount'] ?? null) || (float) $pago['refunded_amount'] <= 0) {
-            throw new RuntimeException(esc_html__('El evento de reembolso no tiene ID o importe acumulado válido.', 'roki-connect-for-woocommerce'));
+            throw new RuntimeException(esc_html__('The refund event has no valid ID or cumulative amount.', 'roki-connect-for-woocommerce'));
         }
         self::con_bloqueo($orden, function (WC_Order $orden) use ($pago, $evento): void {
             $clave = '_roki_refund_event_' . md5($evento);
@@ -150,7 +150,7 @@ class Roki_Refunds
                 return;
             }
             self::registrar($orden, self::centavos((float) $pago['refunded_amount']), 'event:' . $evento,
-                sanitize_text_field((string) ($pago['refund_reason'] ?? __('Reembolso aplicado en ROKI.', 'roki-connect-for-woocommerce')))
+                sanitize_text_field((string) ($pago['refund_reason'] ?? __('Refund applied in ROKI.', 'roki-connect-for-woocommerce')))
             );
             $orden->update_meta_data($clave, 1);
             $orden->save_meta_data();
@@ -205,7 +205,7 @@ class Roki_Refunds
         $candado = 'roki_refund_' . md5($wpdb->prefix . ':' . DB_NAME . ':' . $orden->get_id());
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- candado de MySQL, no una consulta de datos: no hay API de WordPress ni nada que cachear.
         if ((int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 5)', $candado)) !== 1) {
-            throw new RuntimeException(esc_html__('Hay otra actualización de reembolso en curso. Reintentá la consulta.', 'roki-connect-for-woocommerce'));
+            throw new RuntimeException(esc_html__('Another refund update is in progress. Please check again.', 'roki-connect-for-woocommerce'));
         }
         try {
             $actual = wc_get_order($orden->get_id());

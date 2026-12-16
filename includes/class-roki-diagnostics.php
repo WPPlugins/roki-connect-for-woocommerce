@@ -71,11 +71,11 @@ class Roki_Diagnostics
            WordPress en vez de quedar escritos adentro del JavaScript. */
         wp_localize_script(self::HANDLE, 'rokiConnectDiag', [
             'nonce'   => wp_create_nonce('roki_connect_diagnostico'),
-            'titulo'  => __('Paso 4. Comprueba que todo funciona', 'roki-connect-for-woocommerce'),
-            'ayuda'   => __('Guarda los cambios y presiona el botón: comprueba la llave, la moneda, el aviso de pagos y su secreto contra ROKI. Si todo sale en verde, ya puedes cobrar.', 'roki-connect-for-woocommerce'),
-            'boton'   => __('Ejecutar diagnostico', 'roki-connect-for-woocommerce'),
-            'espera'  => __('Comprobando...', 'roki-connect-for-woocommerce'),
-            'error'   => __('No se pudo ejecutar el diagnóstico. Recarga la página e inténtalo de nuevo.', 'roki-connect-for-woocommerce'),
+            'titulo'  => __('Step 4. Check that everything works', 'roki-connect-for-woocommerce'),
+            'ayuda'   => __('Save your changes and press the button: it checks the key, the currency, the payment notifications and their secret against ROKI. If everything is green, you are ready to take payments.', 'roki-connect-for-woocommerce'),
+            'boton'   => __('Run diagnostics', 'roki-connect-for-woocommerce'),
+            'espera'  => __('Checking...', 'roki-connect-for-woocommerce'),
+            'error'   => __('The diagnostics could not run. Reload the page and try again.', 'roki-connect-for-woocommerce'),
         ]);
         wp_add_inline_script(self::HANDLE, self::guion());
     }
@@ -107,7 +107,7 @@ class Roki_Diagnostics
             var t = window.rokiConnectDiag || {};
             var titulo = document.createElement('h3');
             titulo.style.cssText = 'margin:0 0 6px';
-            titulo.textContent = t.titulo || 'Diagnostico';
+            titulo.textContent = t.titulo || 'Diagnostics';
             var ayuda = document.createElement('p');
             ayuda.style.cssText = 'margin:0 0 12px;color:#666';
             ayuda.textContent = t.ayuda || '';
@@ -115,7 +115,7 @@ class Roki_Diagnostics
             boton.type = 'button';
             boton.className = 'button';
             boton.id = 'roki-diag';
-            boton.textContent = t.boton || 'Ejecutar diagnostico';
+            boton.textContent = t.boton || 'Run diagnostics';
             var salida = document.createElement('div');
             salida.id = 'roki-diag-out';
             salida.style.cssText = 'margin-top:14px';
@@ -126,7 +126,7 @@ class Roki_Diagnostics
             tabla.parentNode.insertBefore(caja, tabla.nextSibling);
 
             boton.addEventListener('click', function () {
-                boton.disabled = true; boton.textContent = t.espera || 'Comprobando...';
+                boton.disabled = true; boton.textContent = t.espera || 'Checking...';
                 salida.textContent = '';
                 var cuerpo = new FormData();
                 cuerpo.append('action', 'roki_connect_diagnostico');
@@ -134,7 +134,7 @@ class Roki_Diagnostics
                 fetch(ajaxurl, { method: 'POST', body: cuerpo, credentials: 'same-origin' })
                     .then(function (r) { return r.json(); })
                     .then(function (r) {
-                        boton.disabled = false; boton.textContent = t.boton || 'Ejecutar diagnostico';
+                        boton.disabled = false; boton.textContent = t.boton || 'Run diagnostics';
                         salida.textContent = '';
                         /* Se construye con createElement y textContent, no con innerHTML: el
                            titulo y el detalle de cada punto vienen del servidor y pueden traer el
@@ -161,8 +161,8 @@ class Roki_Diagnostics
                         });
                     })
                     .catch(function () {
-                        boton.disabled = false; boton.textContent = t.boton || 'Ejecutar diagnostico';
-                        salida.textContent = t.error || 'No se pudo ejecutar el diagnostico.';
+                        boton.disabled = false; boton.textContent = t.boton || 'Run diagnostics';
+                        salida.textContent = t.error || 'The diagnostics could not run.';
                     });
             });
         })();
@@ -183,7 +183,7 @@ JS;
             }
         }
         if (!$gateway) {
-            wp_send_json_success([['ok' => false, 'titulo' => 'No se encontro la pasarela', 'detalle' => '']]);
+            wp_send_json_success([['ok' => false, 'titulo' => __('The payment gateway was not found', 'roki-connect-for-woocommerce'), 'detalle' => '']]);
         }
 
         $r = [];
@@ -192,21 +192,26 @@ JS;
 
         // 1. Hay llave, y del tipo correcto
         if ($llave === '') {
-            $r[] = ['ok' => false, 'titulo' => 'Falta la llave secreta', 'detalle' => 'Pégala en el Paso 1 y guarda los cambios.'];
+            $r[] = ['ok' => false, 'titulo' => __('The secret key is missing', 'roki-connect-for-woocommerce'),
+                    'detalle' => __('Paste it in Step 1 and save your changes.', 'roki-connect-for-woocommerce')];
             wp_send_json_success($r);
         }
         $esPrueba = str_starts_with($llave, 'sk_test_');
         $esVivo   = str_starts_with($llave, 'sk_live_');
         if (!$esPrueba && !$esVivo) {
-            $r[] = ['ok' => false, 'titulo' => 'La llave no tiene el formato esperado', 'detalle' => 'Tiene que empezar con sk_test_ o sk_live_.'];
+            $r[] = ['ok' => false, 'titulo' => __('The key does not have the expected format', 'roki-connect-for-woocommerce'),
+                    'detalle' => __('It must start with sk_test_ or sk_live_.', 'roki-connect-for-woocommerce')];
             wp_send_json_success($r);
         }
         if ($entorno === 'production' && $esPrueba) {
-            $r[] = ['ok' => false, 'titulo' => 'Entorno produccion con llave de sandbox', 'detalle' => 'Los cobros no serian reales.'];
+            $r[] = ['ok' => false, 'titulo' => __('Production environment with a sandbox key', 'roki-connect-for-woocommerce'),
+                    'detalle' => __('Charges would not be real.', 'roki-connect-for-woocommerce')];
         } elseif ($entorno === 'sandbox' && $esVivo) {
-            $r[] = ['ok' => false, 'titulo' => 'Entorno sandbox con llave de produccion', 'detalle' => 'Cuidado: cobrarias de verdad al probar.'];
+            $r[] = ['ok' => false, 'titulo' => __('Sandbox environment with a production key', 'roki-connect-for-woocommerce'),
+                    'detalle' => __('Careful: testing would charge real money.', 'roki-connect-for-woocommerce')];
         } else {
-            $r[] = ['ok' => true, 'titulo' => 'La llave corresponde al entorno elegido', 'detalle' => $esPrueba ? 'sandbox' : 'produccion'];
+            $r[] = ['ok' => true, 'titulo' => __('The key matches the chosen environment', 'roki-connect-for-woocommerce'),
+                    'detalle' => $esPrueba ? __('sandbox', 'roki-connect-for-woocommerce') : __('production', 'roki-connect-for-woocommerce')];
         }
 
         // 1b. Si se eligio cobrar con los campos en la tienda, que de verdad se pueda
@@ -215,36 +220,54 @@ JS;
             if ($motivo !== '') {
                 /* No es un fallo del cobro - se sigue cobrando por redireccion -, pero el comercio
                    cree que eligio una cosa y esta pasando otra. Eso hay que decirlo. */
-                $r[] = ['ok' => false, 'titulo' => 'Elegiste campos en tu tienda, pero no se estan usando', 'detalle' => $motivo];
+                $r[] = ['ok' => false, 'titulo' => __('You chose card fields in your store, but they are not being used', 'roki-connect-for-woocommerce'),
+                        'detalle' => $motivo];
             } else {
-                $r[] = ['ok' => true, 'titulo' => 'Campos de tarjeta dentro de tu tienda',
-                        'detalle' => 'Llave publicable cargada y tienda en HTTPS. El cliente no sale de tu sitio.'];
+                $r[] = ['ok' => true, 'titulo' => __('Card fields inside your store', 'roki-connect-for-woocommerce'),
+                        'detalle' => __('Publishable key saved and store on HTTPS. The customer does not leave your site.', 'roki-connect-for-woocommerce')];
             }
         }
 
         // 2. La llave funciona contra el API
         try {
             $lista = $gateway->client()->listPayments(['per_page' => 1]);
-            $r[] = ['ok' => true, 'titulo' => 'ROKI acepta la llave',
-                    'detalle' => sprintf('El comercio tiene %d pago(s) en este entorno.', (int) ($lista['meta']['total'] ?? 0))];
+            $pagos = (int) ($lista['meta']['total'] ?? 0);
+            $r[] = ['ok' => true, 'titulo' => __('ROKI accepts the key', 'roki-connect-for-woocommerce'),
+                    'detalle' => sprintf(
+                        /* translators: %d: number of payments the merchant has in ROKI in this environment */
+                        _n('The merchant has %d payment in this environment.', 'The merchant has %d payments in this environment.', $pagos, 'roki-connect-for-woocommerce'),
+                        $pagos
+                    )];
         } catch (RokiException $e) {
-            $r[] = ['ok' => false, 'titulo' => 'ROKI rechazo la llave', 'detalle' => esc_html($e->getMessage())];
+            $r[] = ['ok' => false, 'titulo' => __('ROKI rejected the key', 'roki-connect-for-woocommerce'), 'detalle' => esc_html($e->getMessage())];
             wp_send_json_success($r);
         }
 
         // 3. La moneda de la tienda
         $moneda = get_woocommerce_currency();
         $r[] = Roki_Gateway::moneda_admitida($moneda)
-            ? ['ok' => true, 'titulo' => 'La moneda de la tienda es ' . $moneda, 'detalle' => '']
-            : ['ok' => false, 'titulo' => 'La tienda cobra en ' . $moneda . ' y ROKI no se ofrece en el checkout',
-               'detalle' => 'ROKI Connect cobra en lempiras (HNL). Cambia la moneda en WooCommerce > Ajustes > General, o pide a ROKI que habilite tu moneda.'];
+            ? ['ok' => true, 'titulo' => sprintf(
+                /* translators: %s: store currency code, for example HNL */
+                __('The store currency is %s', 'roki-connect-for-woocommerce'),
+                $moneda
+              ), 'detalle' => '']
+            : ['ok' => false, 'titulo' => sprintf(
+                /* translators: %s: store currency code, for example USD */
+                __('The store charges in %s, so ROKI is not offered at checkout', 'roki-connect-for-woocommerce'),
+                $moneda
+              ),
+               'detalle' => __('ROKI Connect charges in Honduran lempiras (HNL). Change the currency in WooCommerce > Settings > General, or ask ROKI to enable your currency.', 'roki-connect-for-woocommerce')];
 
         // 4. El webhook: que este configurado y que el sitio sea alcanzable
         $secreto = (string) $gateway->get_option('webhook_secret');
         $url = rest_url('roki/v1/webhook');
         if ($secreto === '') {
-            $r[] = ['ok' => false, 'titulo' => 'Falta el secreto de firma del webhook',
-                    'detalle' => 'Registra ' . esc_html($url) . ' en el portal y pega el secreto que te muestre.'];
+            $r[] = ['ok' => false, 'titulo' => __('The webhook signing secret is missing', 'roki-connect-for-woocommerce'),
+                    'detalle' => sprintf(
+                        /* translators: %s: webhook URL of this store */
+                        __('Register %s in the ROKI portal and paste the secret it shows you.', 'roki-connect-for-woocommerce'),
+                        esc_html($url)
+                    )];
         } else {
             /* Se firma un evento de prueba con el mismo algoritmo y se manda al propio endpoint:
                comprueba de una vez el secreto, la ruta y que el servidor entregue el cuerpo crudo. */
@@ -260,23 +283,32 @@ JS;
                 'body' => $cuerpo,
             ]);
             if (is_wp_error($resp)) {
-                $r[] = ['ok' => false, 'titulo' => 'El endpoint del webhook no responde',
+                $r[] = ['ok' => false, 'titulo' => __('The webhook endpoint does not respond', 'roki-connect-for-woocommerce'),
                         'detalle' => esc_html($resp->get_error_message())];
             } elseif ((int) wp_remote_retrieve_response_code($resp) === 200) {
-                $r[] = ['ok' => true, 'titulo' => 'El webhook responde y la firma valida', 'detalle' => esc_html($url)];
+                $r[] = ['ok' => true, 'titulo' => __('The webhook responds and the signature is valid', 'roki-connect-for-woocommerce'),
+                        'detalle' => esc_html($url)];
             } else {
-                $r[] = ['ok' => false, 'titulo' => 'El webhook respondio ' . (int) wp_remote_retrieve_response_code($resp),
-                        'detalle' => 'Revisa que el secreto sea el del mismo entorno que la llave.'];
+                $r[] = ['ok' => false, 'titulo' => sprintf(
+                            /* translators: %d: HTTP status code returned by the webhook endpoint */
+                            __('The webhook answered HTTP %d', 'roki-connect-for-woocommerce'),
+                            (int) wp_remote_retrieve_response_code($resp)
+                        ),
+                        'detalle' => __('Check that the secret belongs to the same environment as the key.', 'roki-connect-for-woocommerce')];
             }
         }
 
         // 5. La conciliacion programada
         $prox = wp_next_scheduled('roki_connect_reconcile');
         $r[] = $prox
-            ? ['ok' => true, 'titulo' => 'La conciliacion esta programada',
-               'detalle' => 'Proxima: ' . esc_html(date_i18n('H:i', $prox))]
-            : ['ok' => null, 'titulo' => 'La conciliacion no esta programada',
-               'detalle' => 'Desactiva y vuelve a activar el plugin para reprogramarla.'];
+            ? ['ok' => true, 'titulo' => __('Reconciliation is scheduled', 'roki-connect-for-woocommerce'),
+               'detalle' => sprintf(
+                   /* translators: %s: time of the next reconciliation run, for example 14:05 */
+                   __('Next run: %s', 'roki-connect-for-woocommerce'),
+                   esc_html(date_i18n('H:i', $prox))
+               )]
+            : ['ok' => null, 'titulo' => __('Reconciliation is not scheduled', 'roki-connect-for-woocommerce'),
+               'detalle' => __('Deactivate and reactivate the plugin to schedule it again.', 'roki-connect-for-woocommerce')];
 
         wp_send_json_success($r);
     }

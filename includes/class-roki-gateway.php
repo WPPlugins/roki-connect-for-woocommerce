@@ -24,7 +24,7 @@ class Roki_Gateway extends WC_Payment_Gateway
     {
         $this->id                 = 'roki_connect';
         $this->method_title       = __('ROKI Connect', 'roki-connect-for-woocommerce');
-        $this->method_description = __('Cobra con tarjeta de crédito y débito a través de ROKI, con el checkout alojado de ROKI o con los campos de tarjeta dentro de tu propia tienda. Completa los cuatro pasos de abajo.', 'roki-connect-for-woocommerce');
+        $this->method_description = __('Accept credit and debit cards through ROKI, with the ROKI hosted checkout or with card fields inside your own store. Complete the four steps below.', 'roki-connect-for-woocommerce');
         $this->supports           = ['products', 'refunds'];
         /* El logo junto al medio de pago tambien en el checkout clasico (70x26, ya recortado). */
         $this->icon               = ROKI_CONNECT_URL . 'assets/img/roki-pago.png';
@@ -37,9 +37,11 @@ class Roki_Gateway extends WC_Payment_Gateway
         $this->has_fields = $this->es_embebido();
 
         $titulo = trim((string) $this->get_option('title', ''));
-        /* El titulo por defecto de antes de 1.2.0, sin tildes, no lo escribio el comercio. */
-        if ($titulo === '' || $titulo === 'Tarjeta de credito o debito') {
-            $titulo = __('Tarjeta de crédito o débito', 'roki-connect-for-woocommerce');
+        /* Los titulos por defecto de versiones anteriores no los escribio el comercio: el de antes
+           de 1.2.0 (sin tildes) y el de 1.2.0, cuando el texto fuente era espanol. Se cambian por el
+           actual, que ya sale en el idioma de la tienda. */
+        if ($titulo === '' || in_array($titulo, self::TITULOS_VIEJOS, true)) {
+            $titulo = __('Credit or debit card', 'roki-connect-for-woocommerce');
         }
         $this->title       = $titulo;
         $this->description = $this->descripcion_para_el_modo();
@@ -65,122 +67,122 @@ class Roki_Gateway extends WC_Payment_Gateway
          */
         $this->form_fields = [
             'paso_cuenta' => [
-                'title'       => __('Paso 1. Conecta tu cuenta de ROKI', 'roki-connect-for-woocommerce'),
+                'title'       => __('Step 1. Connect your ROKI account', 'roki-connect-for-woocommerce'),
                 'type'        => 'title',
-                'description' => __('Las llaves están en el portal de ROKI, en la pestaña Integración API. Empieza en sandbox: con la llave sk_test_ puedes probar todo el flujo sin mover dinero.', 'roki-connect-for-woocommerce'),
+                'description' => __('Your keys are in the ROKI portal, in the API Integration tab. Start in sandbox: with the sk_test_ key you can test the whole flow without moving money.', 'roki-connect-for-woocommerce'),
             ],
             'environment' => [
-                'title'       => __('Entorno', 'roki-connect-for-woocommerce'),
+                'title'       => __('Environment', 'roki-connect-for-woocommerce'),
                 'type'        => 'select',
                 'options'     => [
-                    'sandbox'    => __('Sandbox (pruebas, sin cobros reales)', 'roki-connect-for-woocommerce'),
-                    'production' => __('Producción (cobros reales)', 'roki-connect-for-woocommerce'),
+                    'sandbox'    => __('Sandbox (testing, no real charges)', 'roki-connect-for-woocommerce'),
+                    'production' => __('Production (real charges)', 'roki-connect-for-woocommerce'),
                 ],
                 'default'     => 'sandbox',
-                'description' => __('Define cuál de las dos llaves guardadas se usa. sk_test_ es sandbox y sk_live_ es producción.', 'roki-connect-for-woocommerce'),
+                'description' => __('Chooses which of the two saved keys is used. sk_test_ is sandbox and sk_live_ is production.', 'roki-connect-for-woocommerce'),
             ],
             'test_secret_key' => [
-                'title'       => __('Llave secreta de sandbox', 'roki-connect-for-woocommerce'),
+                'title'       => __('Sandbox secret key', 'roki-connect-for-woocommerce'),
                 'type'        => 'password',
-                'description' => __('Empieza con sk_test_.', 'roki-connect-for-woocommerce'),
+                'description' => __('Starts with sk_test_.', 'roki-connect-for-woocommerce'),
                 'default'     => '',
             ],
             'live_secret_key' => [
-                'title'       => __('Llave secreta de producción', 'roki-connect-for-woocommerce'),
+                'title'       => __('Production secret key', 'roki-connect-for-woocommerce'),
                 'type'        => 'password',
-                'description' => __('Empieza con sk_live_. Se guarda solo en tu servidor y nunca se envía al navegador.', 'roki-connect-for-woocommerce'),
+                'description' => __('Starts with sk_live_. It is stored only on your server and is never sent to the browser.', 'roki-connect-for-woocommerce'),
                 'default'     => '',
             ],
 
             'paso_webhook' => [
-                'title'       => __('Paso 2. Avisos de pago (webhook)', 'roki-connect-for-woocommerce'),
+                'title'       => __('Step 2. Payment notifications (webhook)', 'roki-connect-for-woocommerce'),
                 'type'        => 'title',
                 'description' => sprintf(
-                    /* translators: %s: la URL del webhook de esta tienda */
-                    __('Así ROKI le avisa a tu tienda cuando un pago se aprueba y la orden se marca pagada sola. En el portal de ROKI, pestaña Webhooks, registra esta dirección y pega aquí el secreto de firma que te muestre:<br><code class="roki-webhook-url">%s</code>', 'roki-connect-for-woocommerce'),
+                    /* translators: %s: webhook URL of this store */
+                    __('This is how ROKI tells your store that a payment was approved, so the order is marked as paid on its own. In the ROKI portal, Webhooks tab, register this address and paste here the signing secret it shows you:<br><code class="roki-webhook-url">%s</code>', 'roki-connect-for-woocommerce'),
                     esc_html($webhook)
                 ),
             ],
             'webhook_secret' => [
-                'title'       => __('Secreto de firma del webhook', 'roki-connect-for-woocommerce'),
+                'title'       => __('Webhook signing secret', 'roki-connect-for-woocommerce'),
                 'type'        => 'password',
-                'description' => __('Sin este secreto los avisos se rechazan y las órdenes solo se confirman con la revisión automática cada cinco minutos.', 'roki-connect-for-woocommerce'),
+                'description' => __('Without this secret, notifications are rejected and orders are only confirmed by the automatic check every five minutes.', 'roki-connect-for-woocommerce'),
                 'default'     => '',
             ],
 
             'paso_cobro' => [
-                'title'       => __('Paso 3. Cómo cobra y qué ve el cliente', 'roki-connect-for-woocommerce'),
+                'title'       => __('Step 3. How you charge and what the customer sees', 'roki-connect-for-woocommerce'),
                 'type'        => 'title',
             ],
             'enabled' => [
-                'title'   => __('Activar', 'roki-connect-for-woocommerce'),
+                'title'   => __('Enable', 'roki-connect-for-woocommerce'),
                 'type'    => 'checkbox',
-                'label'   => __('Ofrecer el pago con tarjeta de ROKI en el checkout', 'roki-connect-for-woocommerce'),
+                'label'   => __('Offer ROKI card payments at checkout', 'roki-connect-for-woocommerce'),
                 'default' => 'no',
             ],
             'modo' => [
-                'title'       => __('Cómo cobra', 'roki-connect-for-woocommerce'),
+                'title'       => __('How to charge', 'roki-connect-for-woocommerce'),
                 'type'        => 'select',
                 'options'     => [
-                    'redireccion' => __('Checkout de ROKI (el cliente sale de tu tienda)', 'roki-connect-for-woocommerce'),
-                    'embebido'    => __('Campos de tarjeta en tu tienda', 'roki-connect-for-woocommerce'),
+                    'redireccion' => __('ROKI checkout (the customer leaves your store)', 'roki-connect-for-woocommerce'),
+                    'embebido'    => __('Card fields in your store', 'roki-connect-for-woocommerce'),
                 ],
                 'default'     => 'redireccion',
                 'description' => sprintf(
-                    /* translators: %s: la URL de la tienda */
-                    __('Con <b>campos en tu tienda</b> el cliente no se va: ROKI dibuja los campos de tarjeta dentro de un iframe seguro y el número nunca pasa por tu servidor. Requiere la llave publicable y que tu tienda sea HTTPS (la tuya es <code>%s</code>). Haz un cobro de prueba en sandbox antes de activarlo para tus clientes.', 'roki-connect-for-woocommerce'),
+                    /* translators: %s: store URL */
+                    __('With <b>card fields in your store</b> the customer does not leave: ROKI draws the card fields inside a secure iframe and the card number never goes through your server. It requires the publishable key and an HTTPS store (yours is <code>%s</code>). Make a test charge in sandbox before turning it on for your customers.', 'roki-connect-for-woocommerce'),
                     esc_html(home_url())
                 ),
             ],
             'test_publishable_key' => [
-                'title'       => __('Llave publicable de sandbox', 'roki-connect-for-woocommerce'),
+                'title'       => __('Sandbox publishable key', 'roki-connect-for-woocommerce'),
                 'type'        => 'text',
-                'description' => __('Empieza con pk_test_. Solo hace falta con los campos en tu tienda. Va en el navegador a propósito: no sirve para cobrar por sí sola.', 'roki-connect-for-woocommerce'),
+                'description' => __('Starts with pk_test_. Only needed with the card fields in your store. It goes to the browser on purpose: it cannot charge anything on its own.', 'roki-connect-for-woocommerce'),
                 'default'     => '',
             ],
             'live_publishable_key' => [
-                'title'       => __('Llave publicable de producción', 'roki-connect-for-woocommerce'),
+                'title'       => __('Production publishable key', 'roki-connect-for-woocommerce'),
                 'type'        => 'text',
-                'description' => __('Empieza con pk_live_. Solo hace falta con los campos en tu tienda.', 'roki-connect-for-woocommerce'),
+                'description' => __('Starts with pk_live_. Only needed with the card fields in your store.', 'roki-connect-for-woocommerce'),
                 'default'     => '',
             ],
             'title' => [
-                'title'       => __('Título', 'roki-connect-for-woocommerce'),
+                'title'       => __('Title', 'roki-connect-for-woocommerce'),
                 'type'        => 'text',
-                'description' => __('Lo que ve el cliente al elegir cómo pagar.', 'roki-connect-for-woocommerce'),
-                'default'     => __('Tarjeta de crédito o débito', 'roki-connect-for-woocommerce'),
+                'description' => __('What the customer sees when choosing how to pay.', 'roki-connect-for-woocommerce'),
+                'default'     => __('Credit or debit card', 'roki-connect-for-woocommerce'),
                 'desc_tip'    => true,
             ],
             'description' => [
-                'title'       => __('Descripción', 'roki-connect-for-woocommerce'),
+                'title'       => __('Description', 'roki-connect-for-woocommerce'),
                 'type'        => 'textarea',
-                'description' => __('Déjala vacía para usar el texto recomendado del modo elegido.', 'roki-connect-for-woocommerce'),
+                'description' => __('Leave it empty to use the recommended text for the chosen mode.', 'roki-connect-for-woocommerce'),
                 'default'     => '',
             ],
 
             'paso_opciones' => [
-                'title' => __('Opciones', 'roki-connect-for-woocommerce'),
+                'title' => __('Options', 'roki-connect-for-woocommerce'),
                 'type'  => 'title',
             ],
             'service_fee' => [
-                'title'       => __('Comisión al cliente', 'roki-connect-for-woocommerce'),
+                'title'       => __('Customer pays the fee', 'roki-connect-for-woocommerce'),
                 'type'        => 'checkbox',
-                'label'       => __('Que el cliente cubra la comisión de procesamiento', 'roki-connect-for-woocommerce'),
-                'description' => __('Solo con el checkout de ROKI: ROKI recalcula el total para que a tu tienda le quede el monto de la orden, y el cliente ve en la página de ROKI un total mayor que el de tu carrito. Con los campos de tarjeta en tu tienda no se traslada la comisión: se cobra el total de la orden.', 'roki-connect-for-woocommerce'),
+                'label'       => __('Have the customer cover the processing fee', 'roki-connect-for-woocommerce'),
+                'description' => __('Only with the ROKI checkout: ROKI recalculates the total so that your store keeps the order amount, and the customer sees a higher total on the ROKI page than in your cart. With the card fields in your store the fee is not passed on: the order total is charged.', 'roki-connect-for-woocommerce'),
                 'default'     => 'no',
             ],
             'expiry_minutes' => [
-                'title'             => __('Minutos hasta que vence el enlace', 'roki-connect-for-woocommerce'),
+                'title'             => __('Minutes until the payment link expires', 'roki-connect-for-woocommerce'),
                 'type'              => 'number',
                 'default'           => '60',
                 'custom_attributes' => ['min' => '5', 'max' => '10080', 'step' => '1'],
-                'description'       => __('Entre 5 minutos y 7 días. Pasado ese tiempo el enlace deja de servir y la orden se cancela sola.', 'roki-connect-for-woocommerce'),
+                'description'       => __('Between 5 minutes and 7 days. After that the link stops working and the order is cancelled automatically.', 'roki-connect-for-woocommerce'),
             ],
             'debug' => [
-                'title'       => __('Registro', 'roki-connect-for-woocommerce'),
+                'title'       => __('Logging', 'roki-connect-for-woocommerce'),
                 'type'        => 'checkbox',
-                'label'       => __('Guardar un registro técnico', 'roki-connect-for-woocommerce'),
-                'description' => __('En WooCommerce > Estado > Registros. Nunca guarda llaves ni datos de tarjeta.', 'roki-connect-for-woocommerce'),
+                'label'       => __('Keep a technical log', 'roki-connect-for-woocommerce'),
+                'description' => __('In WooCommerce > Status > Logs. It never stores keys or card data.', 'roki-connect-for-woocommerce'),
                 'default'     => 'no',
             ],
         ];
@@ -198,25 +200,25 @@ class Roki_Gateway extends WC_Payment_Gateway
     /** @param string $key @param string|null $value */
     public function validate_test_secret_key_field($key, $value): string
     {
-        return $this->validar_llave($key, $value, 'sk_test_', __('La llave secreta de sandbox', 'roki-connect-for-woocommerce'));
+        return $this->validar_llave($key, $value, 'sk_test_', __('The sandbox secret key', 'roki-connect-for-woocommerce'));
     }
 
     /** @param string $key @param string|null $value */
     public function validate_live_secret_key_field($key, $value): string
     {
-        return $this->validar_llave($key, $value, 'sk_live_', __('La llave secreta de producción', 'roki-connect-for-woocommerce'));
+        return $this->validar_llave($key, $value, 'sk_live_', __('The production secret key', 'roki-connect-for-woocommerce'));
     }
 
     /** @param string $key @param string|null $value */
     public function validate_test_publishable_key_field($key, $value): string
     {
-        return $this->validar_llave($key, $value, 'pk_test_', __('La llave publicable de sandbox', 'roki-connect-for-woocommerce'));
+        return $this->validar_llave($key, $value, 'pk_test_', __('The sandbox publishable key', 'roki-connect-for-woocommerce'));
     }
 
     /** @param string $key @param string|null $value */
     public function validate_live_publishable_key_field($key, $value): string
     {
-        return $this->validar_llave($key, $value, 'pk_live_', __('La llave publicable de producción', 'roki-connect-for-woocommerce'));
+        return $this->validar_llave($key, $value, 'pk_live_', __('The production publishable key', 'roki-connect-for-woocommerce'));
     }
 
     /** @param string $key @param string|null $value */
@@ -238,8 +240,8 @@ class Roki_Gateway extends WC_Payment_Gateway
             return $llave;
         }
         $error = sprintf(
-            /* translators: 1: nombre del campo, 2: prefijo esperado */
-            __('%1$s tiene que empezar con %2$s. No se guardó ese cambio: revisa que la copiaste en el campo correcto.', 'roki-connect-for-woocommerce'),
+            /* translators: 1: field name, for example "The sandbox secret key", 2: expected prefix, for example sk_test_ */
+            __('%1$s must start with %2$s. That change was not saved: check that you pasted it into the right field.', 'roki-connect-for-woocommerce'),
             $nombre,
             $prefijo
         );
@@ -287,14 +289,23 @@ class Roki_Gateway extends WC_Payment_Gateway
     private function descripcion_por_defecto(string $modo): string
     {
         return $modo === 'embebido'
-            ? __('Paga con tarjeta de crédito o débito sin salir de la tienda. Los datos de tu tarjeta los protege ROKI.', 'roki-connect-for-woocommerce')
-            : __('Al confirmar el pedido te llevamos a la página segura de ROKI para pagar con tarjeta de crédito o débito, y después vuelves a la tienda.', 'roki-connect-for-woocommerce');
+            ? __('Pay with a credit or debit card without leaving the store. Your card details are protected by ROKI.', 'roki-connect-for-woocommerce')
+            : __('When you place the order we take you to the secure ROKI page to pay with a credit or debit card, and then you come back to the store.', 'roki-connect-for-woocommerce');
     }
 
     /** Los textos por defecto de versiones anteriores: guardados tal cual, no son del comercio. */
     private const DESCRIPCIONES_VIEJAS = [
         'Pagas con tarjeta sin salir de la tienda.',
         'Vas a completar el pago en una pagina segura de ROKI.',
+        /* 1.2.0, con la fuente en espanol */
+        'Paga con tarjeta de crédito o débito sin salir de la tienda. Los datos de tu tarjeta los protege ROKI.',
+        'Al confirmar el pedido te llevamos a la página segura de ROKI para pagar con tarjeta de crédito o débito, y después vuelves a la tienda.',
+    ];
+
+    /** Los titulos por defecto de versiones anteriores. */
+    private const TITULOS_VIEJOS = [
+        'Tarjeta de credito o debito',
+        'Tarjeta de crédito o débito',
     ];
 
     /**
@@ -355,10 +366,10 @@ class Roki_Gateway extends WC_Payment_Gateway
             return '';
         }
         if ($this->publishable_key() === '') {
-            return __('Falta la llave publicable (pk_) del entorno elegido, así que se cobra con el checkout de ROKI.', 'roki-connect-for-woocommerce');
+            return __('The publishable key (pk_) for the chosen environment is missing, so payments go through the ROKI checkout.', 'roki-connect-for-woocommerce');
         }
         if (!$this->tienda_es_https()) {
-            return __('Tu tienda no se sirve por HTTPS. ROKI exige que las direcciones de retorno sean HTTPS, así que se cobra con el checkout de ROKI hasta que instales un certificado.', 'roki-connect-for-woocommerce');
+            return __('Your store is not served over HTTPS. ROKI requires HTTPS return addresses, so payments go through the ROKI checkout until you install a certificate.', 'roki-connect-for-woocommerce');
         }
         return '';
     }
@@ -464,11 +475,11 @@ class Roki_Gateway extends WC_Payment_Gateway
             'locale'         => 'es',
             'gateway'        => $this->id,
             'textos'         => [
-                'incompleto' => __('Completa el número, la fecha de vencimiento y el código de seguridad de la tarjeta.', 'roki-connect-for-woocommerce'),
-                'rechazado'  => __('El banco rechazó la tarjeta. No se hizo ningún cobro. Prueba con otra tarjeta o comunícate con tu banco.', 'roki-connect-for-woocommerce'),
-                'error'      => __('No pudimos procesar la tarjeta. No se hizo ningún cobro. Inténtalo de nuevo en unos segundos.', 'roki-connect-for-woocommerce'),
-                'cargando'   => __('Cargando el formulario seguro de tarjeta...', 'roki-connect-for-woocommerce'),
-                'sinCargar'  => __('No se pudo cargar el formulario de tarjeta. Recarga la página o elige otro método de pago.', 'roki-connect-for-woocommerce'),
+                'incompleto' => __('Enter the card number, expiry date and security code.', 'roki-connect-for-woocommerce'),
+                'rechazado'  => __('The bank declined the card. No charge was made. Try another card or contact your bank.', 'roki-connect-for-woocommerce'),
+                'error'      => __('We could not process the card. No charge was made. Please try again in a few seconds.', 'roki-connect-for-woocommerce'),
+                'cargando'   => __('Loading the secure card form...', 'roki-connect-for-woocommerce'),
+                'sinCargar'  => __('The card form could not be loaded. Reload the page or choose another payment method.', 'roki-connect-for-woocommerce'),
             ],
         ];
     }
@@ -490,8 +501,8 @@ class Roki_Gateway extends WC_Payment_Gateway
            manual): cobrar el numero sin la moneda seria cobrar en lempiras. */
         if (!self::moneda_admitida((string) $order->get_currency())) {
             wc_add_notice(sprintf(
-                /* translators: %s: codigo de la moneda de la orden */
-                __('El pago con tarjeta de ROKI no está disponible para pedidos en %s. Elige otro método de pago.', 'roki-connect-for-woocommerce'),
+                /* translators: %s: order currency code, for example USD */
+                __('ROKI card payments are not available for orders in %s. Please choose another payment method.', 'roki-connect-for-woocommerce'),
                 esc_html((string) $order->get_currency())
             ), 'error');
             return ['result' => 'failure'];
@@ -516,8 +527,8 @@ class Roki_Gateway extends WC_Payment_Gateway
             'amount'             => (float) $order->get_total(),   // unidades decimales, NUNCA centavos
             'external_reference' => $referencia,
             'name'               => sprintf(
-                /* translators: %s: numero de la orden */
-                __('Orden %s', 'roki-connect-for-woocommerce'),
+                /* translators: %s: order number */
+                __('Order %s', 'roki-connect-for-woocommerce'),
                 $order->get_order_number()
             ),
             'expires_at'         => $vence->format('Y-m-d H:i:s'),
@@ -558,7 +569,7 @@ class Roki_Gateway extends WC_Payment_Gateway
 
             $pago = $this->crear_pago_con_reintento($cuerpo, $idem, $order);
 
-            Roki_Logger::log('pago creado', [
+            Roki_Logger::log('payment created', [
                 'order' => $order->get_id(),
                 'roki_id' => $pago['id'] ?? null,
                 'total_wc' => $order->get_total(),
@@ -571,7 +582,7 @@ class Roki_Gateway extends WC_Payment_Gateway
              * haya aplicado: el eco si.
              */
             if ('yes' === $this->get_option('service_fee') && (float) ($pago['service_fee_amount'] ?? 0) <= 0) {
-                Roki_Logger::log('aviso: se pidio comision al cliente y ROKI devolvio service_fee_amount en cero', [
+                Roki_Logger::log('warning: customer fee requested but ROKI returned service_fee_amount 0', [
                     'order' => $order->get_id(),
                 ]);
             }
@@ -580,11 +591,11 @@ class Roki_Gateway extends WC_Payment_Gateway
             $order->update_meta_data('_roki_external_reference', $referencia);
             $order->update_meta_data('_roki_environment', $this->get_option('environment'));
             $order->update_meta_data('_roki_total_charged', (string) ($pago['total'] ?? ''));
-            $order->update_status('pending', __('Enlace de pago de ROKI creado. Esperando la confirmacion.', 'roki-connect-for-woocommerce'));
+            $order->update_status('pending', __('ROKI payment link created. Waiting for confirmation.', 'roki-connect-for-woocommerce'));
             $order->save();
 
             if (empty($pago['checkout_url'])) {
-                throw new RokiException('ROKI no devolvio checkout_url');
+                throw new RokiException('ROKI returned no checkout_url');
             }
 
             return [
@@ -592,11 +603,11 @@ class Roki_Gateway extends WC_Payment_Gateway
                 'redirect' => $pago['checkout_url'],
             ];
         } catch (RokiException $e) {
-            Roki_Logger::log('fallo al crear el pago', ['order' => $order->get_id(), 'error' => $e->getMessage()]);
+            Roki_Logger::log('payment creation failed', ['order' => $order->get_id(), 'error' => $e->getMessage()]);
             wc_add_notice(self::mensaje_para_el_cliente($e), 'error');
             $order->add_order_note(sprintf(
-                /* translators: %s: mensaje de error de ROKI */
-                __('ROKI no creó el enlace de pago: %s', 'roki-connect-for-woocommerce'),
+                /* translators: %s: error message returned by ROKI */
+                __('ROKI did not create the payment link: %s', 'roki-connect-for-woocommerce'),
                 $e->getMessage()
             ));
             return ['result' => 'failure'];
@@ -622,7 +633,7 @@ class Roki_Gateway extends WC_Payment_Gateway
             if ($e->status !== 0 && $e->status < 500) {
                 throw $e;   // un 4xx es definitivo: repetirlo da el mismo error
             }
-            Roki_Logger::log('reintento al crear el pago', ['order' => $order->get_id(), 'error' => $e->getMessage()]);
+            Roki_Logger::log('retrying payment creation', ['order' => $order->get_id(), 'error' => $e->getMessage()]);
             return $cliente->createPayment($cuerpo, $idem);
         }
     }
@@ -636,12 +647,12 @@ class Roki_Gateway extends WC_Payment_Gateway
     public static function mensaje_para_el_cliente(RokiException $e): string
     {
         if ($e->status === 0 || $e->status >= 500) {
-            return __('No pudimos comunicarnos con el procesador de pagos. No se hizo ningún cobro. Inténtalo de nuevo en unos segundos.', 'roki-connect-for-woocommerce');
+            return __('We could not reach the payment processor. No charge was made. Please try again in a few seconds.', 'roki-connect-for-woocommerce');
         }
         if (in_array($e->status, [401, 403], true)) {
-            return __('El pago con tarjeta no está disponible en este momento. No se hizo ningún cobro. Elige otro método de pago o avísale a la tienda.', 'roki-connect-for-woocommerce');
+            return __('Card payment is not available right now. No charge was made. Please choose another payment method or let the store know.', 'roki-connect-for-woocommerce');
         }
-        return __('No pudimos iniciar el pago con tarjeta. No se hizo ningún cobro. Inténtalo de nuevo o elige otro método de pago.', 'roki-connect-for-woocommerce');
+        return __('We could not start the card payment. No charge was made. Please try again or choose another payment method.', 'roki-connect-for-woocommerce');
     }
 
     /**
@@ -681,7 +692,7 @@ class Roki_Gateway extends WC_Payment_Gateway
         $token = isset($_POST['roki_payment_token']) ? sanitize_text_field(wp_unslash((string) $_POST['roki_payment_token'])) : '';
 
         if ($token === '') {
-            wc_add_notice(__('No recibimos los datos de la tarjeta. Vuelve a completarlos. No se hizo ningún cobro.', 'roki-connect-for-woocommerce'), 'error');
+            wc_add_notice(__('We did not receive the card details. Please enter them again. No charge was made.', 'roki-connect-for-woocommerce'), 'error');
             return ['result' => 'failure'];
         }
 
@@ -713,8 +724,8 @@ class Roki_Gateway extends WC_Payment_Gateway
         if (is_wp_error($respuesta)) {
             /* Un tiempo de espera agotado NO es un pago fallido: puede haberse cobrado. Se deja
                la orden pendiente para que el webhook o la conciliacion decidan. */
-            Roki_Logger::log('confirm sin respuesta', ['order' => $order->get_id(), 'error' => $respuesta->get_error_message()]);
-            $order->update_status('pending', __('ROKI no respondió a tiempo al confirmar la tarjeta. Esperando el webhook o la conciliación.', 'roki-connect-for-woocommerce'));
+            Roki_Logger::log('confirm got no response', ['order' => $order->get_id(), 'error' => $respuesta->get_error_message()]);
+            $order->update_status('pending', __('ROKI did not answer in time while confirming the card. Waiting for the webhook or reconciliation.', 'roki-connect-for-woocommerce'));
             /*
              * Antes se devolvia 'failure' y el comprador quedaba en el checkout con los campos
              * vacios: lo natural era volver a pagar, y si el primer cobro si habia pasado, eso era
@@ -749,7 +760,7 @@ class Roki_Gateway extends WC_Payment_Gateway
         $order->save();
 
         if ($estado === 'approved') {
-            Roki_Webhook::marcar_pagada($order, $datos, 'confirmacion de los campos embebidos');
+            Roki_Webhook::marcar_pagada($order, $datos, __('embedded card fields confirmation', 'roki-connect-for-woocommerce'));
             WC()->cart->empty_cart();
             return ['result' => 'success', 'redirect' => $vuelta];
         }
@@ -758,11 +769,11 @@ class Roki_Gateway extends WC_Payment_Gateway
             $desafio = (string) ($datos['authentication_url'] ?? '');
             if ($desafio === '') {
                 /* Pendiente sin a donde mandarlo: no es un fallo, lo resuelve el webhook. */
-                $order->update_status('pending', __('El banco esta autenticando el pago. Esperando la confirmacion.', 'roki-connect-for-woocommerce'));
+                $order->update_status('pending', __('The bank is authenticating the payment. Waiting for confirmation.', 'roki-connect-for-woocommerce'));
                 WC()->cart->empty_cart();
                 return ['result' => 'success', 'redirect' => $vuelta];
             }
-            $order->update_status('pending', __('El banco pidio autenticar la tarjeta. Se envio al cliente a completarla.', 'roki-connect-for-woocommerce'));
+            $order->update_status('pending', __('The bank asked to authenticate the card. The customer was sent to complete it.', 'roki-connect-for-woocommerce'));
             WC()->cart->empty_cart();
             /* Pagina completa, nunca un iframe: en un iframe oculto el desafio no se completa. */
             return ['result' => 'success', 'redirect' => $desafio];
@@ -775,31 +786,31 @@ class Roki_Gateway extends WC_Payment_Gateway
             if (isset($datos['Errors'][0]['Code'])) {
                 $codigoRechazo = (string) $datos['Errors'][0]['Code'];
             }
-            Roki_Logger::log('tarjeta rechazada', [
+            Roki_Logger::log('card declined', [
                 'order' => $order->get_id(),
                 'iso'   => (string) ($datos['IsoResponseCode'] ?? ''),
                 'code'  => $codigoRechazo,
             ]);
             $order->add_order_note(sprintf(
-                /* translators: 1: codigo ISO del procesador, 2: codigo de error */
-                __('ROKI rechazo la tarjeta (ISO %1$s, codigo %2$s).', 'roki-connect-for-woocommerce'),
+                /* translators: 1: ISO response code from the processor, 2: error code */
+                __('ROKI declined the card (ISO %1$s, code %2$s).', 'roki-connect-for-woocommerce'),
                 (string) ($datos['IsoResponseCode'] ?? '-'),
                 $codigoRechazo !== '' ? $codigoRechazo : '-'
             ));
-            wc_add_notice(__('El banco rechazó la tarjeta. No se hizo ningún cobro. Prueba con otra tarjeta o comunícate con tu banco.', 'roki-connect-for-woocommerce'), 'error');
+            wc_add_notice(__('The bank declined the card. No charge was made. Try another card or contact your bank.', 'roki-connect-for-woocommerce'), 'error');
             return ['result' => 'failure'];
         }
 
         /* Cualquier otra cosa: se dice lo que paso sin inventar un diagnostico. */
-        Roki_Logger::log('confirm con respuesta inesperada', [
+        Roki_Logger::log('confirm returned an unexpected response', [
             'order' => $order->get_id(), 'http' => $codigo, 'body' => substr((string) wp_remote_retrieve_body($respuesta), 0, 300),
         ]);
         $order->add_order_note(sprintf(
-            /* translators: %d: codigo HTTP devuelto por ROKI */
-            __('ROKI devolvio una respuesta que este plugin no reconoce (HTTP %d).', 'roki-connect-for-woocommerce'),
+            /* translators: %d: HTTP status code returned by ROKI */
+            __('ROKI returned a response this plugin does not recognize (HTTP %d).', 'roki-connect-for-woocommerce'),
             $codigo
         ));
-        wc_add_notice(__('No pudimos procesar la tarjeta. No se hizo ningún cobro. Inténtalo de nuevo o elige otro método de pago.', 'roki-connect-for-woocommerce'), 'error');
+        wc_add_notice(__('We could not process the card. No charge was made. Please try again or choose another payment method.', 'roki-connect-for-woocommerce'), 'error');
         return ['result' => 'failure'];
     }
 
@@ -809,7 +820,7 @@ class Roki_Gateway extends WC_Payment_Gateway
     {
         $order = wc_get_order($order_id);
         if ($order) {
-            echo '<p>' . esc_html__('Te estamos llevando a la página segura de pago de ROKI...', 'roki-connect-for-woocommerce') . '</p>';
+            echo '<p>' . esc_html__('Taking you to the secure ROKI payment page...', 'roki-connect-for-woocommerce') . '</p>';
         }
     }
 
@@ -834,15 +845,15 @@ class Roki_Gateway extends WC_Payment_Gateway
         try {
             $pago = Roki_Reconciler::pago_de_orden($this->client(), $order);
             if ($pago !== null && ($pago['status'] ?? '') === 'paid') {
-                Roki_Webhook::marcar_pagada($order, $pago, 'consulta al volver del checkout');
+                Roki_Webhook::marcar_pagada($order, $pago, __('check when the customer returned from checkout', 'roki-connect-for-woocommerce'));
                 $order = wc_get_order($order->get_id());
                 if ($order && $order->is_paid()) {
-                    echo '<p class="roki-estado roki-estado--pagado">' . esc_html__('Tu pago con tarjeta fue aprobado. Te enviamos la confirmación por correo.', 'roki-connect-for-woocommerce') . '</p>';
+                    echo '<p class="roki-estado roki-estado--pagado">' . esc_html__('Your card payment was approved. We have emailed you the confirmation.', 'roki-connect-for-woocommerce') . '</p>';
                 }
                 return;
             }
         } catch (RokiException $e) {
-            Roki_Logger::log('no se pudo consultar al volver', ['order' => $order->get_id(), 'error' => $e->getMessage()]);
+            Roki_Logger::log('status check on return failed', ['order' => $order->get_id(), 'error' => $e->getMessage()]);
         }
         self::pintar_pago_en_confirmacion($order);
     }
@@ -855,22 +866,22 @@ class Roki_Gateway extends WC_Payment_Gateway
     {
         if ($order->has_status(['failed', 'cancelled'])) {
             echo '<div class="roki-estado roki-estado--fallido"><p><strong>'
-                . esc_html__('El pago no se completó.', 'roki-connect-for-woocommerce') . '</strong> '
-                . esc_html__('No se hizo ningún cobro a tu tarjeta.', 'roki-connect-for-woocommerce');
+                . esc_html__('The payment was not completed.', 'roki-connect-for-woocommerce') . '</strong> '
+                . esc_html__('Your card was not charged.', 'roki-connect-for-woocommerce');
             if ($order->needs_payment()) {
                 echo ' <a class="button" href="' . esc_url($order->get_checkout_payment_url()) . '">'
-                    . esc_html__('Intentar de nuevo', 'roki-connect-for-woocommerce') . '</a>';
+                    . esc_html__('Try again', 'roki-connect-for-woocommerce') . '</a>';
             }
             echo '</p></div>';
             return;
         }
         echo '<div class="roki-estado roki-estado--pendiente">';
-        echo '<p><strong>' . esc_html__('Estamos confirmando tu pago con el banco.', 'roki-connect-for-woocommerce') . '</strong> '
-            . esc_html__('Suele tardar menos de un minuto. Cuando se confirme te enviamos un correo y el pedido aparece como pagado; no hace falta que pagues de nuevo.', 'roki-connect-for-woocommerce') . '</p>';
+        echo '<p><strong>' . esc_html__('We are confirming your payment with the bank.', 'roki-connect-for-woocommerce') . '</strong> '
+            . esc_html__('It usually takes less than a minute. Once it is confirmed we will email you and the order will show as paid; there is no need to pay again.', 'roki-connect-for-woocommerce') . '</p>';
         if ($order->needs_payment()) {
-            echo '<p>' . esc_html__('Si cancelaste el pago o la tarjeta fue rechazada, puedes intentarlo otra vez:', 'roki-connect-for-woocommerce')
+            echo '<p>' . esc_html__('If you cancelled the payment or the card was declined, you can try again:', 'roki-connect-for-woocommerce')
                 . ' <a class="button" href="' . esc_url($order->get_checkout_payment_url()) . '">'
-                . esc_html__('Pagar este pedido', 'roki-connect-for-woocommerce') . '</a></p>';
+                . esc_html__('Pay for this order', 'roki-connect-for-woocommerce') . '</a></p>';
         }
         echo '</div>';
     }
@@ -893,14 +904,14 @@ class Roki_Gateway extends WC_Payment_Gateway
     {
         $order = wc_get_order($order_id);
         if (!$order) {
-            return new WP_Error('roki_sin_orden', __('No existe la orden.', 'roki-connect-for-woocommerce'));
+            return new WP_Error('roki_sin_orden', __('The order does not exist.', 'roki-connect-for-woocommerce'));
         }
 
         $uuid = (string) $order->get_meta('_roki_transaction_id');
         if ($uuid === '') {
             return new WP_Error(
                 'roki_sin_transaccion',
-                __('Esta orden no tiene transaccion de ROKI. Solo se pueden revertir pagos ya acreditados.', 'roki-connect-for-woocommerce')
+                __('This order has no ROKI transaction. Only payments that have been credited can be reversed.', 'roki-connect-for-woocommerce')
             );
         }
 
@@ -908,17 +919,17 @@ class Roki_Gateway extends WC_Payment_Gateway
         $monto   = $amount === null ? $total : (float) $amount;
         $parcial = $monto + 0.0001 < $total;
         $cliente = $this->client();
-        $motivo  = $reason !== '' ? $reason : __('Reembolso desde WooCommerce', 'roki-connect-for-woocommerce');
+        $motivo  = $reason !== '' ? $reason : __('Refund from WooCommerce', 'roki-connect-for-woocommerce');
 
         /* Una anulacion es siempre por el total: para un reverso parcial corresponde reembolso. */
         if (!$parcial) {
             try {
                 $cliente->voidTransaction($uuid, ['reason' => $motivo]);
-                $order->add_order_note(__('Transaccion anulada en ROKI. La anulacion no aparece en el estado de cuenta del cliente.', 'roki-connect-for-woocommerce'));
-                Roki_Logger::log('anulada', ['order' => $order->get_id()]);
+                $order->add_order_note(__('Transaction voided in ROKI. A void does not appear on the customer\'s statement.', 'roki-connect-for-woocommerce'));
+                Roki_Logger::log('voided', ['order' => $order->get_id()]);
                 return true;
             } catch (RokiException $e) {
-                Roki_Logger::log('no se pudo anular, se intenta reembolso', [
+                Roki_Logger::log('void failed, trying refund', [
                     'order' => $order->get_id(), 'error' => $e->getMessage(),
                 ]);
             }
@@ -929,7 +940,7 @@ class Roki_Gateway extends WC_Payment_Gateway
             $pago = $cliente->refundTransaction($uuid, ['amount' => round($monto, 2), 'reason' => $motivo]);
             return Roki_Refunds::pendiente($order, $pago);
         } catch (RokiException $e) {
-            Roki_Logger::log('fallo el reembolso', ['order' => $order->get_id(), 'error' => $e->getMessage()]);
+            Roki_Logger::log('refund failed', ['order' => $order->get_id(), 'error' => $e->getMessage()]);
             return new WP_Error('roki_reverso', $e->getMessage());
         }
     }
